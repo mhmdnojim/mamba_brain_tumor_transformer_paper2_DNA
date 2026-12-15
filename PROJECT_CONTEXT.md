@@ -3,7 +3,7 @@
 > **Read this file first.** It explains the whole project from scratch, for the project owner and for any AI assistant picking up the work.
 > It covers what the project is, how the data was built, which models were trained, the results, the paper's status, known problems and next steps.
 >
-> **Last updated:** 2026-11-23
+> **Last updated:** 2026-12-15
 > **HTML version:** `PROJECT_CONTEXT.html` has the same content plus charts; open it in a browser. Keep the two files in sync.
 > **Source of truth for numbers:** the JSON files in `reports/`. If this file and a JSON file disagree, trust the JSON and fix this file.
 
@@ -173,7 +173,7 @@ Result files: `reports/hyena_results.json`, `caduceus_results.json`, `hybrid_res
 
 ---
 
-## 10. Known issues and loose ends (as of 2026-11-23)
+## 10. Known issues and loose ends (as of 2026-12-15)
 
 1. **Paper draft is out of date.** It still says "Caduceus pending" and has only four models.
 2. **The "all gaps < 0.01" claim fails for Hybrid** (gap 0.0121). Reword it, for example as "≤ 0.012 across all six architectures; < 0.01 for five of six".
@@ -265,12 +265,24 @@ Every new model follows the same three steps: **setup → mandatory 100-step dry
 ### 2026-12-15 (later): evaluation tooling + notebook repair
 - Added `diagnostics/region_shortcut/make_region_flags.py` (writes `test_region_flags.csv`, 15,803 rows, committed so Colab needs no 51 MB GTF) and `eval_region_strata.py` (scores models, reports AUROC within region strata). Verified locally: reproduces the published Basset numbers exactly, per chromosome too.
 - Added **Cells 17a / 17b** to `train.ipynb` (run the evaluation on Colab; draw the figure). Inserted after Cell 15d.
-- **Repaired 9 broken notebook cells.** In cells 5c, 9, 8b, 12a, 12b, 12c, 13a, 13b, 13c a `\n` inside a string had become a real newline, so each raised SyntaxError immediately. Broken in the working copy only, not in HEAD, so it happened after the last commit. All 83 code cells now parse and `nbformat` validates.
+- **Repaired 9 broken notebook cells.** In cells 5c, 9, 8b, 12a, 12b, 12c, 13a, 13b, 13c a `\n` inside a string had become a real newline, so each raised SyntaxError immediately. Originally recorded as "working copy only" -- that was wrong: the 2026-12-15 push proved the same 9 cells were broken on `origin/main` as well (see the entry below). All 83 code cells now parse and `nbformat` validates.
 - **Blocker found:** `caduceus/train_caduceus.py` in the repo cannot load its own checkpoint (checkpoint uses `caduceus.backbone.*` / `score.weight`, 16-row embedding; the script builds `backbone`/`head` with vocab 7). The Colab version that trained it was never committed. Commit it or pass `--script_caduceus`.
 
 ### 2026-12-15: region-shortcut check
 - An external AI review claimed test positives sit in coding DNA and negatives do not. Verified independently with GENCODE v46: claim exactly correct (CDS 97.44% vs 3.71%, flag-only AUROC 0.9687).
 - Scored local Basset checkpoints: full-test AUROC reproduces the paper (0.9446 / 0.9427); inside CDS only it falls to 0.66 / 0.65.
 - Added issue 8 (critical) and `diagnostics/region_shortcut/` (scripts + RESULTS.md).
+
+### 2026-12-15 (push): laptop -> GitHub sync, and the broken cells were on GitHub all along
+
+- Traced and documented how laptop files reach Colab: **laptop -> `git push` -> GitHub -> Cell 3b `git fetch` into Drive (`/content/drive/MyDrive/Mamba-DNA-1`) -> `shutil.copy2` into `/content/work`**. Nothing goes directly from the laptop to Colab; GitHub is the only bridge. The 3 GB FASTA is symlinked from Drive, never copied.
+- **Two gaps found in Cell 3b** (cell index 8), both of which would have broken Cell 17a:
+  1. The GitHub -> Drive checkout filters to `('.py', '.ipynb', '.md', '.txt')`, so `test_region_flags.csv` would never sync.
+  2. The Drive -> workspace copy is `DRIVE.glob('*.py')` -- top level only, so `diagnostics/region_shortcut/` would never reach `/content/work`. Grepping all 83 cells for `copytree` / `copy2` / `checkout` confirmed nothing else copies subfolders, so `basset/`, `hyena-dna/`, `caduceus/` and `hybrid/` are not copied either.
+  - Fix: Cell 17a is self-sufficient -- it runs its own `git fetch` + `git checkout origin/main -- diagnostics/region_shortcut` and copies that folder into the workspace itself.
+- **The laptop was 34 commits behind `origin/main`.** The 17 files sitting staged in the index were not new work: 15 of them were byte-identical to `origin/main` and only looked new because local `HEAD` was old. Only 3 tracked files really differed: `.gitignore`, `train.ipynb` and `.claude/settings.local.json`. Backed those up, fast-forwarded `main`, restored the first two, then committed. Untracked work was never at risk (`git reset --hard` does not touch untracked files).
+- **Correction to the entry above: the 9 broken cells were broken on GitHub, not just locally.** Verified by parsing `origin/main:train.ipynb` -- cells 16, 30, 36, 45, 46, 48, 50, 52, 54 all raised `SyntaxError: unterminated f-string literal`. Example from Cell 8b, as committed: `print(f"` followed by a real line break before `===== exit code: ...`. **Those cells could not have run on Colab.** The notebook on GitHub now has 83 cells and every one parses.
+- Pushed `832f1cb..7cf8333`: 39 files, 1.85 MB -- `diagnostics/region_shortcut/`, `lessons/`, `reports/`, `PROJECT_CONTEXT.md` / `.html`, the repaired `train.ipynb`, and a `.gitignore` that now excludes the reference genome (3 GB), `diagnostics/tmp_matching/` (671 MB), `dataset/` (575 MB), `checkpoints_*/` (544 MB), `mafs/` (48 MB) and `site-packages/` (5.9 GB).
+- **Still open:** `.claude/settings.local.json` is tracked on GitHub (went up in `832f1cb`); `.gitignore` cannot untrack it. It holds only Bash permission patterns, no credentials. `sequences/normals_windows_matched.jsonl.gz` (24 MB) was deliberately not pushed -- Cell 3b expects it on Drive.
 
 *(Add a new dated entry here at the end of each work session.)*

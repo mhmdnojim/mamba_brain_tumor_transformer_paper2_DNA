@@ -367,7 +367,7 @@
   <button class="theme-btn" id="themeBtn" type="button" aria-label="Switch light or dark theme">Theme</button>
   <p class="eyebrow">Project context · Path 3</p>
   <h1>DNA Cancer-Mutation Classification Benchmark</h1>
-  <p class="meta"><span>Last updated 2026-11-23</span><span>Companion to <code>PROJECT_CONTEXT.md</code></span></p>
+  <p class="meta"><span>Last updated 2026-12-15</span><span>Companion to <code>PROJECT_CONTEXT.md</code></span></p>
 
   <div class="callout">
     <p><strong>Read this first.</strong> This page explains the whole project from scratch, for the project owner and for any AI assistant picking up the work. It covers what the project is, how the data was built, which models were trained, the results, the paper's status, known problems and next steps.</p>
@@ -726,7 +726,7 @@
     <ul>
       <li>Added <code>diagnostics/region_shortcut/make_region_flags.py</code> (writes <code>test_region_flags.csv</code>, committed so Colab needs no 51 MB GTF) and <code>eval_region_strata.py</code> (scores models, reports AUROC within region strata). Verified locally: reproduces the published Basset numbers exactly, per chromosome too.</li>
       <li>Added <strong>Cells 17a / 17b</strong> to <code>train.ipynb</code>, after Cell 15d.</li>
-      <li><strong>Repaired 9 broken notebook cells</strong> (5c, 9, 8b, 12a, 12b, 12c, 13a, 13b, 13c): a <code>\n</code> inside a string had become a real newline, so each raised SyntaxError immediately. Broken in the working copy only, not in HEAD. All 83 code cells now parse.</li>
+      <li><strong>Repaired 9 broken notebook cells</strong> (5c, 9, 8b, 12a, 12b, 12c, 13a, 13b, 13c): a <code>\n</code> inside a string had become a real newline, so each raised SyntaxError immediately. Originally recorded as &ldquo;working copy only&rdquo; &mdash; that was wrong: the push below proved the same 9 cells were broken on <code>origin/main</code> too. All 83 code cells now parse.</li>
       <li><strong>Blocker:</strong> <code>caduceus/train_caduceus.py</code> cannot load its own checkpoint (checkpoint uses <code>caduceus.backbone.*</code> / <code>score.weight</code>, 16-row embedding; script builds <code>backbone</code>/<code>head</code> with vocab 7). The Colab version was never committed.</li>
     </ul>
   </div>
@@ -736,6 +736,17 @@
       <li>An external AI review claimed test positives sit in coding DNA and negatives do not. Verified independently with GENCODE v46: claim exactly correct (CDS 97.44% vs 3.71%, flag-only AUROC 0.9687).</li>
       <li>Scored local Basset checkpoints: full-test AUROC reproduces the paper (0.9446 / 0.9427); inside CDS only it falls to 0.66 / 0.65.</li>
       <li>Added issue 8 (critical) and <code>diagnostics/region_shortcut/</code> (scripts + RESULTS.md).</li>
+    </ul>
+  </div>
+  <div class="log-entry" style="margin-top:12px">
+    <h3>2026-12-15 (push): laptop &rarr; GitHub sync, and the broken cells were on GitHub all along</h3>
+    <ul>
+      <li>Documented how laptop files reach Colab: <strong>laptop &rarr; <code>git push</code> &rarr; GitHub &rarr; Cell 3b <code>git fetch</code> into Drive (<code>/content/drive/MyDrive/Mamba-DNA-1</code>) &rarr; <code>shutil.copy2</code> into <code>/content/work</code></strong>. Nothing goes directly from laptop to Colab; GitHub is the only bridge. The 3 GB FASTA is symlinked from Drive, never copied.</li>
+      <li><strong>Two gaps in Cell 3b</strong> (cell index 8), both of which would have broken Cell 17a: (1) the GitHub&nbsp;&rarr;&nbsp;Drive checkout filters to <code>('.py', '.ipynb', '.md', '.txt')</code>, so <code>test_region_flags.csv</code> never syncs; (2) the Drive&nbsp;&rarr;&nbsp;workspace copy is <code>DRIVE.glob('*.py')</code>, top level only, so <code>diagnostics/region_shortcut/</code> never reaches <code>/content/work</code>. Grepping all 83 cells for <code>copytree</code> / <code>copy2</code> / <code>checkout</code> confirmed no cell copies subfolders, so <code>basset/</code>, <code>hyena-dna/</code>, <code>caduceus/</code> and <code>hybrid/</code> are not copied either. Fix: Cell 17a does its own <code>git fetch</code> + <code>git checkout origin/main -- diagnostics/region_shortcut</code> and copies the folder itself.</li>
+      <li><strong>The laptop was 34 commits behind <code>origin/main</code>.</strong> The 17 files staged in the index were not new work &mdash; 15 were byte-identical to <code>origin/main</code> and only looked new because local <code>HEAD</code> was old. Only 3 tracked files really differed: <code>.gitignore</code>, <code>train.ipynb</code>, <code>.claude/settings.local.json</code>. Backed those up, fast-forwarded <code>main</code>, restored the first two, committed. Untracked work was never at risk.</li>
+      <li><span class="tag">Correction</span><strong>The 9 broken cells were broken on GitHub, not just locally.</strong> Parsing <code>origin/main:train.ipynb</code> showed cells 16, 30, 36, 45, 46, 48, 50, 52, 54 all raising <code>SyntaxError: unterminated f-string literal</code>. Example from Cell 8b as committed: <code>print(f"</code> followed by a real line break before <code>===== exit code: &hellip;</code>. <strong>Those cells could not have run on Colab.</strong> The notebook on GitHub now has 83 cells and every one parses.</li>
+      <li>Pushed <code>832f1cb..7cf8333</code>: 39 files, 1.85 MB. <code>.gitignore</code> now excludes the reference genome (3&nbsp;GB), <code>diagnostics/tmp_matching/</code> (671&nbsp;MB), <code>dataset/</code> (575&nbsp;MB), <code>checkpoints_*/</code> (544&nbsp;MB), <code>mafs/</code> (48&nbsp;MB) and <code>site-packages/</code> (5.9&nbsp;GB).</li>
+      <li><strong>Still open:</strong> <code>.claude/settings.local.json</code> is tracked on GitHub (went up in <code>832f1cb</code>) and <code>.gitignore</code> cannot untrack it &mdash; it holds only Bash permission patterns, no credentials. <code>sequences/normals_windows_matched.jsonl.gz</code> (24&nbsp;MB) was deliberately not pushed; Cell 3b expects it on Drive.</li>
     </ul>
   </div>
   <p class="note-inline" style="margin-top:10px">Add a new dated entry here, and in <code>PROJECT_CONTEXT.md</code>, at the end of each work session.</p>
