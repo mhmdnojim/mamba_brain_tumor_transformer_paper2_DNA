@@ -1,0 +1,421 @@
+"""
+Does each trained model rely on the genomic-region shortcut?
+
+Test positives sit almost entirely in protein-coding DNA (CDS 97.4%) while matched
+negatives do not (3.7%), so "is this coding DNA?" alone scores AUROC 0.9687 — higher
+than every trained model. This script measures how much of each model's performance
+survives when that cue is removed, by scoring the test set and then computing AUROC
+*inside* region strata (where both classes share the same region).
+
+Two stages, both run by default:
+
+  1. SCORE    build each model from its checkpoint, score dataset/splits/test.csv,
+              save probabilities to reports/<model>_test_probs.npy  (needs a GPU for
+              Mamba / HyenaDNA / Caduceus / Hybrid; Basset runs on CPU)
+  2. ANALYSE  read those .npy files plus test_region_flags.csv and report
+              full-test vs within-stratum AUROC; writes reports/region_shortcut_results.json
+
+Stage 2 needs only numpy + sklearn, so once the .npy files exist the analysis can be
+re-run anywhere, including this laptop.
+
+Typical use in Colab:
+    python diagnostics/region_shortcut/eval_region_strata.py \
+        --root /content/work \
+        --hyena_dir /content/work/hyena-dna \
+        --caduceus_dir /content/work/caduceus-lib \
+        --ckpt_dir /content/drive/MyDrive/Mamba-DNA-1
+
+Analysis only (no GPU, no model loading):
+    python diagnostics/region_shortcut/eval_region_strata.py --no-score
+
+Each model is rebuilt from the training script that produced it. If a checkpoint was
+written by a *different* version of that script (it happens when a script is edited
+inside Colab and not committed), the strict state-dict load fails with a clear message
+and that model is skipped — no silently wrong numbers. Point --script_<model> at the
+version that actually trained it to fix that.
+"""
+import os
+import sys
+import json
+import argparse
+import importlib.util
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+DEFAULT_ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+FLAGS_CSV = os.path.join(HERE, "test_region_flags.csv")
+
+# model name -> (training script, default checkpoint folder)
+MODELS = {
+    "basset_small": ("basset/train_basset.py",     "checkpoints_basset_small"),
+    "basset_full":  ("basset/train_basset.py",     "checkpoints_basset_full"),
+    "mamba":        ("train.py",                   "checkpoints_matched"),
+    "hyena":        ("hyena-dna/train_hyena.py",   "checkpoints_hyena"),
+    "caduceus":     ("caduceus/train_caduceus.py", "checkpoints_caduceus"),
+    "hybrid":       ("hybrid/train_hybrid.py",     "checkpoints_hybrid"),
+}
+
+
+def parse_args():
+    p = argparse.ArgumentParser()
+    p.add_argument("--root", default=DEFAULT_ROOT, help="project root")
+    p.add_argument("--ckpt_dir", default=None,
+                   help="where the checkpoints_* folders live (default: --root)")
+    p.add_argument("--models", default="all",
+                   help="comma-separated subset of: " + ", ".join(MODELS))
+    p.add_argument("--score", dest="score", action="store_true", default=True)
+    p.add_argument("--no-score", dest="score", action="store_false",
+                   help="skip model scoring, analyse existing *_test_probs.npy only")
+    p.add_argument("--probs_dir", default=None, help="default: <root>/reports")
+    p.add_argument("--out", default=None,
+                   help="default: <root>/reports/region_shortcut_results.json")
+    p.add_argument("--flags", default=FLAGS_CSV)
+    p.add_argument("--batch_size", type=int, default=64)
+    p.add_argument("--device", default=None)
+    p.add_argument("--hyena_dir", default="/content/work/hyena-dna")
+    p.add_argument("--caduceus_dir", default="/content/work/caduceus-lib")
+    p.add_argument("--overwrite", action="store_true",
+                   help="re-score models that already have a .npy file")
+    for m in MODELS:
+        p.add_argument(f"--ckpt_{m}", default=None, help=f"explicit checkpoint for {m}")
+        p.add_argument(f"--script_{m}", default=None, help=f"explicit training script for {m}")
+    return p.parse_args()
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  helpers
+# ─────────────────────────────────────────────────────────────────────────────
+def load_module(path, name):
+    """Import a training script by file path (folder names contain hyphens)."""
+    folder = os.path.dirname(path)
+    if folder not in sys.path:
+        sys.path.insert(0, folder)
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def find_ckpt(folder, override=None):
+    """Prefer an explicitly named best_val_step*_auc*.pt (highest AUC), else best_val.pt."""
+    if override:
+        return override
+    if not os.path.isdir(folder):
+        return None
+    named = [f for f in os.listdir(folder)
+             if f.startswith("best_val_step") and f.endswith(".pt")]
+    if named:
+        def auc_of(f):
+            try:
+                return float(f.split("_auc")[1].rsplit(".pt", 1)[0])
+            except (IndexError, ValueError):
+                return -1.0
+        return os.path.join(folder, max(named, key=auc_of))
+    plain = os.path.join(folder, "best_val.pt")
+    return plain if os.path.exists(plain) else None
+
+
+def ckpt_args(ckpt):
+    a = ckpt.get("args", ckpt.get("config", {}))
+    return vars(a) if hasattr(a, "__dict__") else dict(a or {})
+
+
+def embedding_rows(state_dict):
+    """Vocabulary size baked into the checkpoint, so a wrong tokenizer is caught."""
+    for k, v in state_dict.items():
+        if v.ndim == 2 and ("embed" in k.lower() or "word_emb" in k.lower()):
+            return v.shape[0]
+    return None
+
+
+def check_vocab(name, state_dict, tokenizer_vocab):
+    rows = embedding_rows(state_dict)
+    if rows is not None and tokenizer_vocab is not None and rows != tokenizer_vocab:
+        raise RuntimeError(
+            f"{name}: the checkpoint's embedding has {rows} rows but this script's "
+            f"tokenizer has {tokenizer_vocab}. The checkpoint was trained with a "
+            f"different tokenizer, so scoring it here would feed the model wrong token "
+            f"ids. Pass --script_{name} <path to the version that trained it>.")
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  model builders — each returns (model, dataset, tokenizer_vocab_or_None)
+# ─────────────────────────────────────────────────────────────────────────────
+def build_basset(args, root, ckpt, test_csv, variant_dir):
+    path = args.__dict__[f"script_{variant_dir}"] or os.path.join(root, "basset/train_basset.py")
+    mod = load_module(path, "rs_train_basset")
+    a = ckpt_args(ckpt)
+    variant = a.get("variant", "small" if variant_dir.endswith("small") else "full")
+    model = mod.Basset(variant=variant,
+                       seq_len=a.get("seq_len", 512),
+                       num_classes=a.get("num_classes", 2),
+                       dropout=a.get("dropout", 0.3))
+    return model, mod.BassetDataset(test_csv, a.get("seq_len", 512)), None
+
+
+def build_mamba(args, root, ckpt, test_csv, _):
+    path = args.script_mamba or os.path.join(root, "train.py")
+    mod = load_module(path, "rs_train_mamba")
+    cfg = ckpt.get("config")
+    if cfg is None:
+        raise RuntimeError("mamba: checkpoint has no 'config' entry")
+    model = mod.MambaCancerClassifier(cfg)
+    tok = mod.DNATokenizer()
+    seq_len = getattr(cfg, "seq_len", 512)
+    return model, mod.CancerGeneDataset(test_csv, tok, seq_len), tok.vocab_size
+
+
+def build_hyena(args, root, ckpt, test_csv, _):
+    path = args.script_hyena or os.path.join(root, "hyena-dna/train_hyena.py")
+    mod = load_module(path, "rs_train_hyena")
+    a = ckpt_args(ckpt)
+    HyenaOperator = mod._load_hyena_operator(args.hyena_dir)
+    tok = mod.DNATokenizer()
+    model = mod.HyenaClassifier(
+        HyenaOperator,
+        vocab_size=tok.vocab_size,
+        d_model=a.get("d_model", 256), n_layer=a.get("n_layer", 4),
+        l_max=a.get("seq_len", 512), num_classes=a.get("num_classes", 2),
+        order=a.get("order", 2), filter_order=a.get("filter_order", 128),
+        mlp_ratio=a.get("mlp_ratio", 4), dropout=a.get("dropout", 0.1))
+    return model, mod.HyenaDataset(test_csv, tok, a.get("seq_len", 512)), tok.vocab_size
+
+
+def build_caduceus(args, root, ckpt, test_csv, _):
+    path = args.script_caduceus or os.path.join(root, "caduceus/train_caduceus.py")
+    mod = load_module(path, "rs_train_caduceus")
+    a = ckpt_args(ckpt)
+    CaduceusConfig, Caduceus = mod._load_caduceus(args.caduceus_dir)
+    tok = mod.DNATokenizer()
+    model = mod.CaduceusClassifier(
+        CaduceusConfig=CaduceusConfig, Caduceus=Caduceus,
+        vocab_size=getattr(tok, "vocab_size", 7),
+        d_model=a.get("d_model", 256), n_layer=a.get("n_layer", 4),
+        num_classes=a.get("num_classes", 2),
+        rcps=not a.get("no_rcps", False),
+        bidirectional=not a.get("no_bidirectional", False),
+        dropout=a.get("dropout", 0.1))
+    return model, mod.CaduceusDataset(test_csv, tok, a.get("seq_len", 512)), \
+        getattr(tok, "vocab_size", None)
+
+
+def build_hybrid(args, root, ckpt, test_csv, _):
+    path = args.script_hybrid or os.path.join(root, "hybrid/train_hybrid.py")
+    mod = load_module(path, "rs_train_hybrid")
+    a = ckpt_args(ckpt)
+    model = mod.HybridClassifier(
+        vocab_size=mod.VOCAB_SIZE,
+        d_model=a.get("d_model", 256), n_mamba=a.get("n_mamba", 8),
+        attn_pos=a.get("attn_pos", 4), attn_heads=a.get("attn_heads", 8),
+        num_classes=a.get("num_classes", 2),
+        attn_dropout=a.get("attn_dropout", 0.1))
+    return model, mod.HybridDataset(test_csv, a.get("seq_len", 512)), mod.VOCAB_SIZE
+
+
+BUILDERS = {
+    "basset_small": build_basset, "basset_full": build_basset,
+    "mamba": build_mamba, "hyena": build_hyena,
+    "caduceus": build_caduceus, "hybrid": build_hybrid,
+}
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  stage 1 — score
+# ─────────────────────────────────────────────────────────────────────────────
+def score_model(name, args, root, ckpt_root, probs_dir, labels):
+    import torch
+    from torch.utils.data import DataLoader
+
+    out_npy = os.path.join(probs_dir, f"{name}_test_probs.npy")
+    if os.path.exists(out_npy) and not args.overwrite:
+        print(f"  [{name}] probabilities already saved, skipping (use --overwrite to redo)")
+        return True
+
+    folder = os.path.join(ckpt_root, MODELS[name][1])
+    ckpt_path = find_ckpt(folder, args.__dict__[f"ckpt_{name}"])
+    if ckpt_path is None or not os.path.exists(ckpt_path):
+        print(f"  [{name}] SKIP: no checkpoint in {folder}")
+        return False
+
+    device = args.device or ("cuda" if torch.cuda.is_available() else "cpu")
+    test_csv = os.path.join(root, "dataset", "splits", "test.csv")
+    print(f"\n  [{name}] {os.path.basename(ckpt_path)}")
+    try:
+        ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+        print(f"         trained to step {ckpt.get('step')}")
+        model, dataset, vocab = BUILDERS[name](args, root, ckpt, test_csv, name)
+        check_vocab(name, ckpt["model"], vocab)
+        model.load_state_dict(ckpt["model"])          # strict: catches any mismatch
+        n_par = sum(p.numel() for p in model.parameters())
+        print(f"         rebuilt, {n_par/1e6:.2f}M parameters")
+        model.to(device).eval()
+
+        loader = DataLoader(dataset, batch_size=args.batch_size, shuffle=False)
+        probs = []
+        with torch.no_grad():
+            for batch in loader:
+                x = batch[0].to(device)
+                logits = model(x)
+                probs.append(torch.softmax(logits.float(), dim=-1)[:, 1].cpu().numpy())
+        probs = np.concatenate(probs)
+    except Exception as exc:                           # noqa: BLE001 - report and continue
+        print(f"         FAILED: {type(exc).__name__}: {exc}")
+        return False
+
+    ds_labels = np.asarray(getattr(dataset, "labels", labels), dtype=int)
+    if len(probs) != len(labels) or not np.array_equal(ds_labels, labels):
+        print("         FAILED: dataset rows do not line up with test_region_flags.csv")
+        return False
+
+    os.makedirs(probs_dir, exist_ok=True)
+    np.save(out_npy, probs)
+    print(f"         saved {out_npy}")
+    return True
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+#  stage 2 — analyse
+# ─────────────────────────────────────────────────────────────────────────────
+def read_flags(path):
+    import csv as _csv
+    cols = {k: [] for k in ("chrom", "label", "in_cds", "in_exon", "in_pc_exon", "in_gene")}
+    with open(path, newline="") as f:
+        for r in _csv.DictReader(f):
+            cols["chrom"].append(r["chrom"])
+            for k in ("label", "in_cds", "in_exon", "in_pc_exon", "in_gene"):
+                cols[k].append(int(r[k]))
+    out = {k: np.asarray(v) for k, v in cols.items() if k != "chrom"}
+    out["chrom"] = np.asarray(cols["chrom"])
+    return out
+
+
+def auc(y, s):
+    from sklearn.metrics import roc_auc_score
+    y = np.asarray(y)
+    if len(np.unique(y)) < 2:
+        return float("nan")
+    return float(roc_auc_score(y, s))
+
+
+def analyse(flags, probs, out_path):
+    y = flags["label"]
+    cds, exon, gene = flags["in_cds"], flags["in_exon"], flags["in_gene"]
+    results = {"n_test": int(len(y)),
+               "region_composition": {}, "annotation_only": {}, "models": {}}
+
+    for key, arr in (("exon", exon), ("cds", cds),
+                     ("pc_exon", flags["in_pc_exon"]), ("gene", gene)):
+        results["region_composition"][key] = {
+            "positives_pct": round(100 * float(arr[y == 1].mean()), 2),
+            "negatives_pct": round(100 * float(arr[y == 0].mean()), 2),
+            "auroc_flag_alone": round(auc(y, arr.astype(float)), 4)}
+    combined = 4 * cds + 2 * exon + gene
+    results["annotation_only"]["combined_score_auroc"] = round(auc(y, combined), 4)
+
+    print("\n" + "=" * 78)
+    print("  REGION COMPOSITION OF THE TEST SET (centre base)")
+    print("=" * 78)
+    print(f"  {'region':<26}{'positives':>12}{'negatives':>12}{'AUROC alone':>14}")
+    for key, r in results["region_composition"].items():
+        print(f"  {key:<26}{r['positives_pct']:>11.2f}%{r['negatives_pct']:>11.2f}%"
+              f"{r['auroc_flag_alone']:>14.4f}")
+    print(f"  {'combined 4*CDS + 2*exon + gene':<26}{'':>12}{'':>12}"
+          f"{results['annotation_only']['combined_score_auroc']:>14.4f}")
+
+    in_cds = cds == 1
+    in_exon = exon == 1
+    out_cds = cds == 0
+    print(f"\n  stratum sizes: inside CDS {int(y[in_cds].sum())} pos / "
+          f"{int((1 - y[in_cds]).sum())} neg   |   outside CDS "
+          f"{int(y[out_cds].sum())} pos / {int((1 - y[out_cds]).sum())} neg")
+
+    if not probs:
+        print("\n  no model probability files found - run with scoring enabled")
+    else:
+        print("\n" + "=" * 78)
+        print("  MODEL AUROC, FULL TEST vs WITHIN REGION STRATA")
+        print("=" * 78)
+        print(f"  {'model':<16}{'full test':>11}{'in CDS':>10}{'in exon':>10}"
+              f"{'outside CDS':>13}{'drop':>8}")
+        for name, p in probs.items():
+            row = {
+                "auroc_full": round(auc(y, p), 4),
+                "auroc_within_cds": round(auc(y[in_cds], p[in_cds]), 4),
+                "auroc_within_exon": round(auc(y[in_exon], p[in_exon]), 4),
+                "auroc_outside_cds": round(auc(y[out_cds], p[out_cds]), 4),
+                "score_predicts_cds_all": round(auc(cds, p), 4),
+                "score_predicts_cds_negatives_only": round(auc(cds[y == 0], p[y == 0]), 4),
+                "per_chromosome": {},
+            }
+            for ch in sorted(set(flags["chrom"].tolist())):
+                k = flags["chrom"] == ch
+                kc = k & in_cds
+                row["per_chromosome"][ch] = {
+                    "auroc_full": round(auc(y[k], p[k]), 4),
+                    "auroc_within_cds": round(auc(y[kc], p[kc]), 4)}
+            row["drop_full_minus_within_cds"] = round(
+                row["auroc_full"] - row["auroc_within_cds"], 4)
+            results["models"][name] = row
+            print(f"  {name:<16}{row['auroc_full']:>11.4f}{row['auroc_within_cds']:>10.4f}"
+                  f"{row['auroc_within_exon']:>10.4f}{row['auroc_outside_cds']:>13.4f}"
+                  f"{row['drop_full_minus_within_cds']:>8.4f}")
+
+        print("\n  Does the model's score track coding status rather than cancer?")
+        print(f"  {'model':<16}{'AUROC score->CDS (all)':>24}{'(negatives only)':>20}")
+        for name, row in results["models"].items():
+            print(f"  {name:<16}{row['score_predicts_cds_all']:>24.4f}"
+                  f"{row['score_predicts_cds_negatives_only']:>20.4f}")
+
+        print("\n  How to read this: 'in CDS' holds the region fixed, so a model that")
+        print("  learned real sequence biology keeps a high AUROC there. A large drop")
+        print("  means the model was mostly separating coding from non-coding DNA.")
+
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    with open(out_path, "w") as f:
+        json.dump(results, f, indent=2)
+    print(f"\n  saved {out_path}")
+    return results
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+def main():
+    args = parse_args()
+    root = os.path.abspath(args.root)
+    ckpt_root = os.path.abspath(args.ckpt_dir or root)
+    probs_dir = args.probs_dir or os.path.join(root, "reports")
+    out_path = args.out or os.path.join(root, "reports", "region_shortcut_results.json")
+
+    if not os.path.exists(args.flags):
+        raise SystemExit(f"missing {args.flags}\nGenerate it first:\n"
+                         f"  python {os.path.join(HERE, 'make_region_flags.py')} --root {root}")
+    flags = read_flags(args.flags)
+    labels = flags["label"]
+    print(f"test windows: {len(labels):,}  "
+          f"({int(labels.sum()):,} cancer / {int((1 - labels).sum()):,} normal)")
+
+    names = list(MODELS) if args.models == "all" else [m.strip() for m in args.models.split(",")]
+    bad = [m for m in names if m not in MODELS]
+    if bad:
+        raise SystemExit(f"unknown model(s): {bad}. Known: {list(MODELS)}")
+
+    if args.score:
+        print("\nSCORING MODELS")
+        for name in names:
+            score_model(name, args, root, ckpt_root, probs_dir, labels)
+
+    probs = {}
+    for name in names:
+        p = os.path.join(probs_dir, f"{name}_test_probs.npy")
+        if os.path.exists(p):
+            arr = np.load(p)
+            if len(arr) == len(labels):
+                probs[name] = arr
+            else:
+                print(f"  ignoring {p}: {len(arr)} rows, expected {len(labels)}")
+    analyse(flags, probs, out_path)
+
+
+if __name__ == "__main__":
+    main()

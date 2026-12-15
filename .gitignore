@@ -4,3 +4,30 @@ build/
 **.so
 *.hip
 *_hip.*
+# ---- added 2026-12-15: keep the repo small enough to push ----
+# local editor / tool state
+.claude/settings.local.json
+.vscode/
+
+# reference genome (3 GB) - re-download, never commit
+GRCh38_no_alt.fna
+GRCh38_no_alt.fna.fai
+
+# intermediate BED/GTF files from negative matching (671 MB)
+diagnostics/tmp_matching/
+
+# model checkpoints (80-130 MB each) - these live on Google Drive
+checkpoints_*/
+
+# raw downloaded MAFs (48 MB, 1458 files) - re-fetch with 01_download_mafs.py
+mafs/
+
+# big derived data (574 MB) - regenerate with the pipeline
+dataset/*.csv
+dataset/splits/
+
+# scratch notebooks and stray pip artefacts
+Untitled*.ipynb
+=*
+project_file_list.csv
+site-packages/

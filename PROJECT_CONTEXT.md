@@ -1,0 +1,276 @@
+# PROJECT_CONTEXT — DNA Cancer-Mutation Classification Benchmark
+
+> **Read this file first.** It explains the whole project from scratch, for the project owner and for any AI assistant picking up the work.
+> It covers what the project is, how the data was built, which models were trained, the results, the paper's status, known problems and next steps.
+>
+> **Last updated:** 2026-11-23
+> **HTML version:** `PROJECT_CONTEXT.html` has the same content plus charts; open it in a browser. Keep the two files in sync.
+> **Source of truth for numbers:** the JSON files in `reports/`. If this file and a JSON file disagree, trust the JSON and fix this file.
+
+---
+
+## 1. The project in one paragraph
+
+We train small (~3.5M parameter) deep-learning models to read a **512 bp DNA window** and predict whether a **cancer somatic mutation** sits at its centre (label 1) or the window is a **matched normal region** of the genome (label 0). Mutations come from TCGA breast cancer (BRCA) and glioblastoma (GBM). The main contribution is **methodological**. Naive negatives (random genome windows) and random train/test splits let models "cheat" on GC content and chromosome identity. We fix this with **GC- and chromosome-matched negatives** and **chromosome-disjoint splits**, then benchmark six architectures fairly. Under this protocol, **HyenaDNA wins (test AUC 0.9683)**. Caduceus is second (0.9624), and the original Mamba model is only fourth (0.9479).
+
+---
+
+> **Warning (2026-12-15):** the test set has a genomic-region shortcut: coding-region annotation alone beats every model. See Section 10, issue 8, before using any result.
+
+---
+
+## 2. Research goal and roadmap
+
+Planned in three phases:
+
+| Phase | Name | Status |
+|---|---|---|
+| **Path 3** | DNA-sequence models (this repo): Mamba and baselines on raw DNA windows | **Nearly done.** All six models trained; paper being written |
+| Path 1 | Reproduce **EMOGI** (GCN on a protein–protein interaction network + multi-omics features; Nature Machine Intelligence 2021, https://github.com/schulter/EMOGI). Start with `toy_example.h5` | Not started |
+| Path 2 | **Graph-Mamba hybrid**: replace EMOGI's GCN node update with a Mamba scan over ordered neighbours (related work: Graph-Mamba 2024, STAMamba 2024) | Not started (novel research) |
+
+The paper from Path 3 targets **Briefings in Bioinformatics**.
+
+---
+
+## 3. Where things live and run
+
+- **Local machine (Windows):** this folder. Used for editing code, git and reading results.
+- **Training:** Google Colab on a single **NVIDIA A100-SXM4-40GB**, driven by `train.ipynb`.
+- **Google Drive root used by Colab:** `/content/drive/MyDrive/Mamba-DNA-1/`. It holds `checkpoints_*/`, `reports/` and the dataset. Colab clones or pulls this repo from GitHub (notebook Cell 3b).
+- **GitHub remote:** `origin` → `mhmdnojim/mamba_brain_tumor_transformer_paper2_DNA`.
+- **Base code:** this repo is a fork of the **official Mamba repo** (`state-spaces/mamba`, authors Tri Dao and Albert Gu). Upstream folders `mamba_ssm/`, `csrc/`, `benchmarks/`, `evals/`, `tests/`, `rocm_patch/`, `assets/`, `setup.py` and `README.md` are the library. Our project files sit on top (Section 4).
+
+---
+
+## 4. Repository map (our files only)
+
+| Path | What it is |
+|---|---|
+| `01_download_mafs.py` … `06_diagnostics.py` | Data pipeline, stages 1–6 (Section 5) |
+| `dataset.py` | Older all-in-one TCGA → Ensembl → CSV downloader (demo/early version; the numbered scripts replaced it) |
+| `train.py` | **Mamba** training script: `DNATokenizer`, `CancerGeneDataset`, `MambaCancerClassifier`, train/eval loop |
+| `basset/train_basset.py`, `basset/setup_basset.py` | Basset CNN baseline (variants `small` / `full`) |
+| `hyena-dna/train_hyena.py`, `setup_hyena.py` | HyenaDNA baseline (from scratch) |
+| `caduceus/train_caduceus.py`, `setup_caduceus.py` | Caduceus-PS baseline |
+| `hybrid/train_hybrid.py`, `setup_hybrid.py` | Mamba + one attention layer baseline |
+| `train.ipynb` | **Main Colab notebook** that runs everything (cell map in Section 11) |
+| `diagnostics/region_shortcut/` | Region-shortcut check: `make_region_flags.py`, `test_region_flags.csv`, `eval_region_strata.py`, `RESULTS.md` (see Section 10, issue 8) |
+| `lessons/` | Teaching pages built from the real data (Lessons 1–2: MAF files and coordinates) |
+| `train.html` | HTML export of the notebook |
+| `GRCh38_no_alt.fna` (+ `.fai`) | Human reference genome (3.1 GB, untracked). Used by stage 4c |
+| `mafs/`, `variants/`, `sequences/` | Raw MAFs, extracted variant TSVs, 512 bp window JSONL files |
+| `dataset/cancer_genes_matched_with_chrom.csv` | Final matched dataset |
+| `dataset/splits/{train,val,test,test_unbalanced}.csv` | Chromosome-disjoint splits. Columns: `sequence,label,chrom` |
+| `diagnostics/` | Bias diagnostics (GC, chromosome, dinucleotide stats, figures, `summary.md`) |
+| `reports/` | Results JSONs, training logs, curves, figures, **paper draft** `mamba_dna_paper_v3.md` |
+| `checkpoints_*/` | Local copies of checkpoints (`best_val.pt`, `final.pt`) |
+| `Untitled0.ipynb`, `Untitled1.ipynb`, `=1.4.0`, `1.4.0`, `project_file_list.csv`, `site-packages/` | Scratch or accidental files. `=1.4.0` is pip output from an unquoted `pip install pkg>=1.4.0`. Not part of the pipeline |
+
+---
+
+## 5. Data pipeline (run in order)
+
+| Stage | Script | What it does | Output |
+|---|---|---|---|
+| 1 | `01_download_mafs.py` | Downloads masked somatic mutation MAFs from the GDC API (workflow "Aliquot Ensemble Somatic Variant Merging and Masking") for TCGA-GBM and TCGA-BRCA. Batches downloads to avoid HTTP 500 errors | `mafs/{project}/*.maf.gz` |
+| 2 | `02_extract_coords.py` | Parses MAFs (1-based, GRCh38, `chr` prefix) into variant coordinates | `variants/*.tsv.gz` (project, case_id, chromosome, start, end, ref, alt, variant_type, gene) |
+| 3 | `03_fetch_windows.py` | Fetches a 512 bp window per variant from the Ensembl REST API: `start−255 … start+256`, so the reference base sits at index 255. Paced at ~13 requests/s; resumable | `sequences/TCGA-{BRCA,GBM}_windows.jsonl.gz` (label 1) |
+| 4 | `04_generate_negatives.py` | *Old/naive:* random genome windows (±512 bp away from any variant) | `sequences/normals_windows.jsonl.gz` |
+| 4b | `04b_select_gcmatched_negatives.py` | *Superseded:* subsamples both classes per GC bin (loses data) | — |
+| **4c** | `04c_generate_negatives_matched.py` | **Used for the paper.** `bedtools shuffle` on the local FASTA ("Path B"): same chromosome, \|GC_neg − GC_pos\| ≤ **0.03**, ≥ 512 bp from any TCGA variant, oversample ×50, up to 500 tries per positive. (Path C would also match exon/intron/intergenic with GENCODE; not used) | `sequences/normals_windows_matched.jsonl.gz` |
+| 5 | `05_build_csv.py` | Merges positives and negatives into one CSV | `dataset/cancer_genes_matched*.csv` |
+| 6 | `06_diagnostics.py` | Measures GC, chromosome, dinucleotide (and optional region/repeat) differences between classes | `diagnostics/` |
+| split | notebook Cell 5f | Chromosome-disjoint split plus chr19 test balancing | `dataset/splits/*.csv` |
+
+Many recent commits fix robustness problems in these scripts: corrupt or truncated gzip files after Colab crashes, gzip `'at'` vs `'wt'` mode, and pyfaidx returning `str`. The pipeline is now resumable at every stage.
+
+---
+
+## 6. Dataset facts (locked)
+
+- **Positives:** 144,745 windows (BRCA 89,568 + GBM 55,177).
+- **Matched negatives:** 139,260 (**96.2% coverage**). The 5,485 unmatched positives are mostly GC-extreme regions of chr19.
+- **Splits (by chromosome):**
+  - **Validation = chr8 + chr21**: 13,258 (cancer 6,670 / normal 6,588)
+  - **Test = chr19 + chr22**: 15,803 after balancing (cancer 7,902 / normal 7,901). Before balancing there were 19,400 (`test_unbalanced.csv`); chr19 cancer was subsampled to 5,552 per class
+  - **Train = all other chromosomes + X, Y**: 251,347 (cancer 126,576 / normal 124,771)
+- **Why chr19 and chr22 for test:** chr19 is the most GC-rich and hardest-to-match chromosome, so it is a tough check. chr22 matched almost perfectly, so it is the control. Similar AUC on both means the model is not using chromosome identity.
+
+### Bias diagnostics before and after matching
+
+| Statistic | Random negatives | Matched negatives |
+|---|---|---|
+| GC mean difference | +0.0916 (cancer 47.89% vs random 38.73%) | **+0.0061** |
+| GC KS statistic D | 0.321 | < 0.05 |
+| Chromosome χ² (df 23) | 11,782.5 | 823.9 (residual: chr19 +2.33% in cancer) |
+| CpG ratio (cancer/normal) | 1.45× | **1.28×, kept on purpose** |
+
+CpG enrichment is **real biology**: C→T mutations at methylated CpG sites are a known cancer mutational signature. So we deliberately did **not** match on CpG. The model is allowed to learn it.
+
+**Naive baseline (context only):** the same Mamba with random negatives and a random split scored **test AUC 0.980**. That is about 3.2 points higher than under the honest protocol (0.948), which shows how much the shortcuts inflate scores.
+
+---
+
+## 7. Models
+
+All models get the same splits and task, use mean-pooled features and a 2-class linear head, and have ~3.5M parameters. All use AdamW (β 0.9/0.95), cosine LR with 500 warmup steps, FP16 mixed precision and gradient clip 1.0. Validation runs every 1,000 steps. **The test result always comes from the best-validation-AUC checkpoint**, not the final step.
+
+| Model | Params | Architecture | Input | Batch × accum | LR | Weight decay | Max steps |
+|---|---|---|---|---|---|---|---|
+| **Mamba-1** | 3.51M | 8 Mamba layers, d_model 256 (MixerModel) → mean pool → LayerNorm → Linear. **Causal (left-to-right)** | char tokens, vocab 7 | 16 × 2 | 1e-4 | 0.01 | 50k |
+| Basset-small | 3.49M | 3 conv blocks (k 19/11/7, filters 200/200/200, BN, maxpool 3/4/4) + FC 1100/500, dropout 0.3 | one-hot 4×512 | 64 × 1 | 2e-3 | 1e-5 | 25k |
+| Basset-full | 3.97M | Same, filters 300/200/200, FC 1000/1000 (original Kelley et al. 2016) | one-hot | 64 × 1 | 2e-3 | 1e-5 | 25k |
+| **HyenaDNA** | 3.45M | 4 pre-norm Hyena blocks (implicit long convolutions, order 2, filter MLP 128, MLP ratio 4), d_model 256, **from scratch** (no pretraining) | char tokens | 32 × 1 | 2e-4 | 0.1 | 30k |
+| **Caduceus-PS** | 3.62M | 6 BiMamba layers, d_model 288, **bidirectional + reverse-complement equivariant** (parameter sharing) | Caduceus tokenizer, vocab 12 | 16 × 2 | 1e-4 | 0.1 | 40k |
+| **Hybrid** | 3.77M | Mamba baseline + **one 8-head self-attention layer** inserted in the middle (8 Mamba + 1 attention = 9 layers, pre-LN residual). A one-variable change from Mamba | char tokens | 16 × 2 | 1e-4 | 0.01 | 50k |
+
+---
+
+## 8. Results (test = chr19 + chr22, n = 15,803, balanced)
+
+| Rank | Model | Params | **Test AUC** | Acc | F1 | Prec | Rec | chr19 AUC | chr22 AUC | chr gap | Best val AUC @ step |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | **HyenaDNA** | 3.45M | **0.9683** | 0.9208 | 0.9224 | 0.9042 | 0.9414 | 0.9659 | 0.9741 | 0.0082 | 0.9830 @ 24k/30k |
+| 2 | Caduceus-PS | 3.62M | 0.9624 | 0.9020 | 0.9000 | 0.9183 | 0.8824 | 0.9600 | 0.9684 | 0.0084 | 0.9767 @ 22k/40k |
+| 3 | Hybrid (Mamba+Attn) | 3.77M | 0.9545 | 0.8934 | 0.8932 | 0.8948 | 0.8915 | 0.9509 | 0.9630 | **0.0121** | 0.9690 @ 33k/50k |
+| 4 | Mamba-1 | 3.51M | 0.9479 | 0.8651 | 0.8565 | 0.9147 | 0.8052 | 0.9449 | 0.9546 | 0.0097 | 0.9647 @ 40k/50k |
+| 5 | Basset-small | 3.49M | 0.9446 | 0.8735 | 0.8784 | 0.8457 | 0.9137 | 0.9426 | 0.9492 | 0.0066 | 0.9525 @ 13k/25k |
+| 6 | Basset-full | 3.97M | 0.9427 | 0.8732 | 0.8745 | 0.8658 | 0.8833 | 0.9417 | 0.9450 | 0.0033 | 0.9556 @ 10k/25k |
+
+Result files: `reports/hyena_results.json`, `caduceus_results.json`, `hybrid_results.json`, `mamba_matched_results.json`, `basset_results.json` (full). The Basset-small numbers come from the notebook run (`basset_small_results.json` on Drive).
+
+### Key differences
+- HyenaDNA − Caduceus = **+0.0059**
+- HyenaDNA − Mamba = **+0.0204**
+- Caduceus − Mamba = **+0.0145**. Making Mamba bidirectional and reverse-complement-aware helps a lot.
+- Hybrid − Mamba = **+0.0066**. One attention layer helps a little.
+- Mamba − Basset-small = +0.0033 (small)
+
+### What the results mean
+1. **The protocol works for every architecture.** Five of six models have a chr19/chr22 gap below 0.01. Hybrid (0.0121) is the exception, so the claim "gap < 0.01 for *all* models" needs rewording (Section 10).
+2. **Long-context, non-causal models win.** HyenaDNA (global implicit convolution) and Caduceus (bidirectional Mamba) beat causal Mamba and CNNs. Hypothesis for the Discussion: the mutation sits at the window centre, so seeing context on both sides matters. Causal Mamba only sees the left side at each position, and both fixes (bidirectionality in Caduceus, global attention in Hybrid) raise its AUC. This is not yet tested by an ablation.
+3. **Overfitting differs by architecture.** The CNNs overfit early (best at 40–52% of training). Mamba overfits moderately. HyenaDNA has the smallest train/val loss gap at convergence (0.03, vs Mamba 0.31, Basset-small 0.39, Basset-full 0.57).
+4. **Bigger CNN ≠ better.** Basset-full has 14% more parameters than Basset-small but a slightly lower AUC.
+
+---
+
+## 9. Paper status
+
+- **Draft:** `reports/mamba_dna_paper_v3.md`. Methods (2.1–2.5) and Results 3.1–3.4 are written for four models; the Discussion is a skeleton.
+- **Framing history:**
+  - *Frame A*: "Mamba is superior". **Abandoned** once HyenaDNA beat Mamba by 2 points.
+  - **Frame B** (current): "Rigorous benchmark of long-context DNA architectures for cancer somatic-mutation classification". The matched-negative plus chromosome-disjoint protocol is the core contribution.
+  - Ideas for the Discussion: *Frame C* (why does Hyena win?) and *Frame D* (training efficiency: HyenaDNA hit AUC 0.96 by about step 12k, Mamba needed about 40k).
+- **Caduceus decision rule** (written before the result) and its outcome:
+  - Caduceus > HyenaDNA → "long context wins, but the specific architecture matters"
+  - Caduceus within 0.005 of HyenaDNA → "long-context architectures converge"
+  - **Caduceus more than 0.005 below HyenaDNA → "HyenaDNA is the clear winner"**. **Actual gap 0.0059, so this branch applies, only just and on one seed.** Run multiple seeds before stating it strongly.
+- **Still to do in the paper:** add Caduceus and Hybrid to every table and figure; Section 3.5 (more architectures; DNABERT-2 still planned); Section 3.6 ablations; full Discussion; Conclusion; Abstract (last); resolve `[CITE: ...]` placeholders (the list is at the end of the draft).
+- **Planned ablations:** sequence-shuffle negative control, GC-only logistic-regression lower bound, per-cancer-type split, window-size sweep.
+- **Reviewer risks listed in the draft:** single seed (≥ 3 seeds recommended); single dataset (add TCGA-LUAD or COAD); no pretrained HyenaDNA comparison (finetune the released 1k-context checkpoint as a supplement).
+- **Planned figures:** (1) validation AUC curves; (2) train vs val loss; (3) per-chromosome ROC grid; (4) test AUC bars with bootstrap 95% CIs. Notebook cells 15a–15d already make comparison tables and charts.
+
+---
+
+## 10. Known issues and loose ends (as of 2026-11-23)
+
+1. **Paper draft is out of date.** It still says "Caduceus pending" and has only four models.
+2. **The "all gaps < 0.01" claim fails for Hybrid** (gap 0.0121). Reword it, for example as "≤ 0.012 across all six architectures; < 0.01 for five of six".
+3. **Hybrid training log is incomplete.** `reports/hybrid_training.log` stops at step 25,900 (best val 0.8944). The JSON says best val 0.9690 at step 33,000. The local checkpoint `checkpoints_hybrid/best_val_step33000_auc0.9690.pt` matches the JSON, so the run did reach 33k; the local log probably covers only part of it (a session that was resumed). Get the full log from Drive before reporting Hybrid training curves.
+4. **Small HyenaDNA metric mismatch.** Paper Table 3 says Acc 0.9213 / F1 0.9220 / Prec 0.9039 / Rec 0.9410. The JSON says 0.9208 / 0.9224 / 0.9042 / 0.9414. Use the JSON.
+5. **Single seed for every model.** The HyenaDNA vs Caduceus gap (0.0059) is small enough to be seed noise.
+6. **Git hygiene:**
+   - `.claude/settings.local.json` is staged. **Do not commit it**; unstage it with `git restore --staged .claude/settings.local.json`.
+   - `sequences/*.jsonl.gz` (about 48 MB) are staged. Decide whether data belongs in git (consider Git LFS or Drive only).
+   - `mamba_ssm/modules/mamba3.py` shows as modified, but only its line endings changed. Safe to discard with `git checkout -- mamba_ssm/modules/mamba3.py`.
+   - Stray files: `=1.4.0`, `1.4.0`, `Untitled*.ipynb`.
+7. **Paper describes the data too narrowly.** Section 2.1 says windows were built "for each somatic single-nucleotide variant". The variant tables also hold 5,355 deletions, 2,003 insertions and 4 ONPs (about 5%). Reword to "SNVs and small indels" or filter to SNPs. Also state that each window holds the **reference** base at index 255, not the tumour base (verified for all 53,164 GBM SNPs). The task is recognising the sequence context of mutation sites, not detecting mutated DNA.
+8. **CRITICAL: genomic-region shortcut (found 2026-12-15).** In the test set, 97.44% of positives but only 3.71% of negatives have their centre in protein-coding sequence (CDS). That flag alone gives AUROC 0.9687, and a simple CDS/exon/gene score gives 0.9767; both beat every trained model. Cause: positives come from whole-exome sequencing, while negatives were matched only on chromosome + GC (04c Path B, not the GENCODE region-matching Path C). Basset evaluated inside CDS only drops from 0.94 to 0.66 AUROC, so it mainly learned "coding vs non-coding". The paper's claim that the protocol removes shortcuts is not supported until this is fixed. Details, scripts and numbers: `diagnostics/region_shortcut/RESULTS.md`. Next: run the same within-CDS test for Mamba, HyenaDNA, Caduceus and Hybrid on Colab; then regenerate negatives with region matching (Path C, ideally CDS-level and inside exome capture targets) and retrain.
+
+---
+
+## 11. `train.ipynb` cell map (Colab)
+
+| Cell | Purpose |
+|---|---|
+| 1–3b | Install packages, GPU check, mount Drive, clone/pull the repo |
+| 4 | Paths (**only edit `PIPELINE_DIR`**) |
+| 5 | Data pipeline (stages 1–5) |
+| 5b / 5e | Diagnostics before / after matching |
+| 5c / 5d | Generate matched negatives (4c) / rebuild CSV |
+| 5f | Chromosome-disjoint split |
+| 6–8, 8b | Mamba classes, config, build; 100-step dry run |
+| 9, 9b, 9c | Mamba training; training curves (Mamba / all baselines) |
+| 10, 11 | Inference; evaluation (auto-picks best checkpoint) |
+| 12 | Logistic-regression baseline |
+| 12a–12c | Basset dry run, small, full |
+| 13a–13c | HyenaDNA setup, dry run, full training |
+| 14a–14c | Caduceus setup, dry run, full training |
+| 16a–16c | Hybrid setup, dry run, full training |
+| 15a–15d | Comparison table, AUC bars, per-chromosome bars, efficiency scatter |
+| 17a–17b | Region-shortcut evaluation (AUROC within coding DNA) and its figure |
+| 13 (end) / Session End | Results summary; copy results back to Drive |
+
+Every new model follows the same three steps: **setup → mandatory 100-step dry run → full training with auto-resume from the latest checkpoint.**
+
+---
+
+## 12. Recommended next steps (in priority order)
+
+1. Update `reports/mamba_dna_paper_v3.md` to six models: Tables 2–4, Section 3.2 wording on chr gaps, figure captions, "locked-in numbers".
+2. Recover the full Hybrid log from Drive (issue 3).
+3. Run **3 seeds** for at least HyenaDNA, Caduceus and Mamba, and report mean ± sd. Add bootstrap 95% CIs on test AUC.
+4. Ablations: sequence-shuffle control, GC-only logistic regression, and a **bidirectional-Mamba ablation** to test the "two-sided context" hypothesis.
+5. Optional: DNABERT-2; pretrained HyenaDNA finetune; second cohort (LUAD/COAD).
+6. Write the Discussion, Conclusion and Abstract; resolve citations.
+7. Then move to Path 1 (EMOGI).
+
+---
+
+## 13. Glossary (for readers starting from zero)
+
+- **Somatic mutation:** a DNA change in tumour cells that is not inherited. Listed in TCGA **MAF** (Mutation Annotation Format) files.
+- **TCGA / GDC:** The Cancer Genome Atlas and the Genomic Data Commons portal that serves its data.
+- **GRCh38:** the current human reference genome assembly.
+- **Window:** a 512 bp stretch of reference DNA centred on a mutation (positive) or a matched location (negative).
+- **GC content:** fraction of G and C bases. Cancer mutation sites are GC-rich, so unmatched negatives let a model cheat on GC alone.
+- **CpG:** a C followed by a G. Methylated CpGs mutate C→T often in cancer; this is real biological signal.
+- **Matched negatives:** normal windows chosen to have the same chromosome and similar GC content as each positive.
+- **Chromosome-disjoint split:** whole chromosomes go to train, validation or test, so no nearby or similar sequences leak between sets.
+- **AUC:** area under the ROC curve. 0.5 = random, 1.0 = perfect. The main metric.
+- **Mamba:** a selective state-space model (SSM) that scans the sequence left to right in linear time.
+- **Hyena / HyenaDNA:** replaces attention with long implicit convolutions (filters generated by a small MLP), O(L log L).
+- **Caduceus:** a DNA model built from bidirectional Mamba with reverse-complement equivariance (treats a DNA strand and its complement consistently).
+- **Basset:** a classic 3-layer CNN for DNA sequences (Kelley et al. 2016).
+- **Best-val checkpoint:** the saved model with the highest validation AUC; used for all test numbers.
+
+---
+
+## 14. Session log
+
+### 2026-11-23: project review with Claude Code
+- Confirmed full read access to the repo, reports, logs, splits and git history.
+- Found that **Caduceus and Hybrid training are finished**. Earlier notes still listed Caduceus as pending.
+- Worked out the Caduceus decision rule outcome: HyenaDNA wins by 0.0059, just past the 0.005 line; single seed, so borderline.
+- Found: paper draft out of date; Hybrid chr gap 0.0121 breaks the "< 0.01" claim; Hybrid log incomplete (the checkpoint confirms the JSON); small HyenaDNA metric mismatch between paper and JSON; `.claude/settings.local.json` staged by mistake; `mamba3.py` change is line endings only.
+- Created this file (`PROJECT_CONTEXT.md`) as the single from-scratch reference, plus `PROJECT_CONTEXT.html`, a browser version with a sidebar, light/dark mode, and two charts (test AUC by model; chr19–chr22 gap against the 0.01 claim).
+
+### 2026-12-14: data lessons
+- Created `lessons/lesson_01-02_data_maf_coordinates.html`: Lesson 1 (MAF files) and Lesson 2 (mutation coordinates → 512 bp windows), built from the real project files.
+- New counts: 1,456 MAF files (BRCA 992, GBM 464); **1,339 patients** (BRCA 968, GBM 371); variant types SNP 137,383 / DEL 5,355 / INS 2,003 / ONP 4; 135,437 unique mutation positions, 7,860 seen in more than one patient (e.g. PIK3CA H1047R in 121 BRCA patients, IDH1 R132H in 23 GBM patients).
+- Found issue 7 (paper says SNVs only; windows hold the reference base).
+- Next lesson planned: DNA tokenization (Mamba vocab of 7: `[PAD]`, `[UNK]`, A, T, G, C, N).
+
+### 2026-12-15 (later): evaluation tooling + notebook repair
+- Added `diagnostics/region_shortcut/make_region_flags.py` (writes `test_region_flags.csv`, 15,803 rows, committed so Colab needs no 51 MB GTF) and `eval_region_strata.py` (scores models, reports AUROC within region strata). Verified locally: reproduces the published Basset numbers exactly, per chromosome too.
+- Added **Cells 17a / 17b** to `train.ipynb` (run the evaluation on Colab; draw the figure). Inserted after Cell 15d.
+- **Repaired 9 broken notebook cells.** In cells 5c, 9, 8b, 12a, 12b, 12c, 13a, 13b, 13c a `\n` inside a string had become a real newline, so each raised SyntaxError immediately. Broken in the working copy only, not in HEAD, so it happened after the last commit. All 83 code cells now parse and `nbformat` validates.
+- **Blocker found:** `caduceus/train_caduceus.py` in the repo cannot load its own checkpoint (checkpoint uses `caduceus.backbone.*` / `score.weight`, 16-row embedding; the script builds `backbone`/`head` with vocab 7). The Colab version that trained it was never committed. Commit it or pass `--script_caduceus`.
+
+### 2026-12-15: region-shortcut check
+- An external AI review claimed test positives sit in coding DNA and negatives do not. Verified independently with GENCODE v46: claim exactly correct (CDS 97.44% vs 3.71%, flag-only AUROC 0.9687).
+- Scored local Basset checkpoints: full-test AUROC reproduces the paper (0.9446 / 0.9427); inside CDS only it falls to 0.66 / 0.65.
+- Added issue 8 (critical) and `diagnostics/region_shortcut/` (scripts + RESULTS.md).
+
+*(Add a new dated entry here at the end of each work session.)*

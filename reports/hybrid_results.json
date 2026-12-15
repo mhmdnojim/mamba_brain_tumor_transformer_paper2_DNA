@@ -1,0 +1,22 @@
+{
+  "model": "Hybrid (Mamba+Attn), d_model=256, n_mamba=8, attn_pos=4, attn_heads=8, 3.77M params",
+  "best_val_step": 33000,
+  "best_val_auc": 0.9689927008262718,
+  "test_auc": 0.9545042675829153,
+  "test_acc": 0.893374675693923,
+  "test_f1": 0.893185414967189,
+  "test_precision": 0.8948304331247366,
+  "test_recall": 0.8915464439371152,
+  "per_chromosome": {
+    "chr19": {
+      "auc": 0.950914419161981,
+      "n": 11104,
+      "cancer_frac": 0.5
+    },
+    "chr22": {
+      "auc": 0.9630017300254523,
+      "n": 4699,
+      "cancer_frac": 0.5001064056182166
+    }
+  }
+}

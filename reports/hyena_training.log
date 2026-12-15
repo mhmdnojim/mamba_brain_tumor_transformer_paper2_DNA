@@ -1,0 +1,568 @@
+============================================================
+  HyenaDNA baseline (from-scratch) — chromosome-disjoint splits
+  Device  : cuda
+  GPU     : NVIDIA A100-SXM4-40GB
+  d_model : 256   n_layer : 4
+  order   : 2   filter  : 128   mlp×: 4
+  seq_len : 512   classes : 2
+============================================================
+DNA vocabulary size: 7
+
+Loading splits from: /content/work/dataset/splits
+  train.csv       n=251,347  cancer=126,576  normal=124,771
+  val.csv         n= 13,258  cancer=  6,670  normal=  6,588
+  test.csv        n= 15,803  cancer=  7,902  normal=  7,901
+  steps/epoch : 7854
+
+Building HyenaClassifier ...
+  Parameters : 3.45M
+  Backbone   : 4 × HyenaBlock (Hyena + MLP, pre-norm + residual)
+  Head       : Linear(256 → 2)
+/content/work/train_hyena.py:341: FutureWarning: `torch.cuda.amp.GradScaler(args...)` is deprecated. Please use `torch.amp.GradScaler('cuda', args...)` instead.
+  scaler  = GradScaler()
+
+Starting training...
+/content/work/train_hyena.py:365: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with autocast(dtype=torch.float16):
+step   100 | loss 0.6956 | acc 0.512 | f1 0.458 | prec 0.501 | rec 0.422 | lr 4.0e-05 | 5s
+step   200 | loss 0.7031 | acc 0.498 | f1 0.534 | prec 0.505 | rec 0.567 | lr 8.0e-05 | 3s
+step   300 | loss 0.6758 | acc 0.589 | f1 0.586 | prec 0.589 | rec 0.583 | lr 1.2e-04 | 3s
+step   400 | loss 0.6325 | acc 0.639 | f1 0.645 | prec 0.634 | rec 0.657 | lr 1.6e-04 | 3s
+step   500 | loss 0.6319 | acc 0.651 | f1 0.646 | prec 0.654 | rec 0.637 | lr 2.0e-04 | 3s
+step   600 | loss 0.5761 | acc 0.710 | f1 0.707 | prec 0.718 | rec 0.697 | lr 2.0e-04 | 3s
+step   700 | loss 0.5811 | acc 0.703 | f1 0.705 | prec 0.701 | rec 0.709 | lr 2.0e-04 | 3s
+step   800 | loss 0.5317 | acc 0.739 | f1 0.738 | prec 0.737 | rec 0.739 | lr 2.0e-04 | 3s
+step   900 | loss 0.5449 | acc 0.729 | f1 0.741 | prec 0.733 | rec 0.750 | lr 2.0e-04 | 3s
+step  1000 | loss 0.5283 | acc 0.742 | f1 0.755 | prec 0.748 | rec 0.761 | lr 2.0e-04 | 3s
+
+  [VAL] loss 0.4939 | auc 0.8590 | acc 0.768 | f1 0.743 | prec 0.838 | rec 0.668
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/step_1000.pt
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/best_val.pt
+  [BEST VAL AUC] 0.8590 at step 1000
+
+/content/work/train_hyena.py:365: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with autocast(dtype=torch.float16):
+step  1100 | loss 0.5035 | acc 0.762 | f1 0.757 | prec 0.758 | rec 0.756 | lr 2.0e-04 | 9s
+step  1200 | loss 0.4990 | acc 0.768 | f1 0.767 | prec 0.768 | rec 0.766 | lr 2.0e-04 | 3s
+step  1300 | loss 0.4950 | acc 0.765 | f1 0.761 | prec 0.768 | rec 0.754 | lr 2.0e-04 | 4s
+step  1400 | loss 0.4690 | acc 0.777 | f1 0.781 | prec 0.784 | rec 0.778 | lr 2.0e-04 | 3s
+step  1500 | loss 0.4620 | acc 0.784 | f1 0.789 | prec 0.785 | rec 0.793 | lr 2.0e-04 | 3s
+step  1600 | loss 0.4788 | acc 0.772 | f1 0.768 | prec 0.774 | rec 0.761 | lr 2.0e-04 | 3s
+step  1700 | loss 0.4498 | acc 0.792 | f1 0.793 | prec 0.804 | rec 0.783 | lr 2.0e-04 | 3s
+step  1800 | loss 0.4379 | acc 0.799 | f1 0.801 | prec 0.809 | rec 0.794 | lr 2.0e-04 | 3s
+step  1900 | loss 0.4337 | acc 0.805 | f1 0.804 | prec 0.813 | rec 0.795 | lr 2.0e-04 | 3s
+step  2000 | loss 0.3986 | acc 0.822 | f1 0.819 | prec 0.820 | rec 0.819 | lr 2.0e-04 | 3s
+
+  [VAL] loss 0.3799 | auc 0.9119 | acc 0.830 | f1 0.831 | prec 0.831 | rec 0.830
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/step_2000.pt
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/best_val.pt
+  [BEST VAL AUC] 0.9119 at step 2000
+
+/content/work/train_hyena.py:365: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with autocast(dtype=torch.float16):
+step  2100 | loss 0.3817 | acc 0.827 | f1 0.830 | prec 0.837 | rec 0.823 | lr 2.0e-04 | 9s
+step  2200 | loss 0.3574 | acc 0.847 | f1 0.842 | prec 0.851 | rec 0.833 | lr 2.0e-04 | 4s
+step  2300 | loss 0.3751 | acc 0.845 | f1 0.845 | prec 0.851 | rec 0.839 | lr 2.0e-04 | 4s
+step  2400 | loss 0.3629 | acc 0.845 | f1 0.843 | prec 0.854 | rec 0.832 | lr 2.0e-04 | 4s
+step  2500 | loss 0.3590 | acc 0.847 | f1 0.851 | prec 0.855 | rec 0.847 | lr 2.0e-04 | 4s
+step  2600 | loss 0.3508 | acc 0.851 | f1 0.847 | prec 0.856 | rec 0.837 | lr 2.0e-04 | 4s
+step  2700 | loss 0.3743 | acc 0.842 | f1 0.845 | prec 0.851 | rec 0.840 | lr 2.0e-04 | 4s
+step  2800 | loss 0.3509 | acc 0.855 | f1 0.858 | prec 0.863 | rec 0.853 | lr 2.0e-04 | 3s
+step  2900 | loss 0.3466 | acc 0.853 | f1 0.855 | prec 0.855 | rec 0.856 | lr 2.0e-04 | 3s
+step  3000 | loss 0.3357 | acc 0.855 | f1 0.851 | prec 0.855 | rec 0.848 | lr 2.0e-04 | 3s
+
+  [VAL] loss 0.3095 | auc 0.9418 | acc 0.873 | f1 0.873 | prec 0.880 | rec 0.866
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/step_3000.pt
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/best_val.pt
+  [BEST VAL AUC] 0.9418 at step 3000
+
+/content/work/train_hyena.py:365: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with autocast(dtype=torch.float16):
+step  3100 | loss 0.3334 | acc 0.858 | f1 0.857 | prec 0.865 | rec 0.849 | lr 2.0e-04 | 9s
+step  3200 | loss 0.3305 | acc 0.863 | f1 0.860 | prec 0.869 | rec 0.852 | lr 2.0e-04 | 4s
+step  3300 | loss 0.3285 | acc 0.864 | f1 0.866 | prec 0.868 | rec 0.864 | lr 2.0e-04 | 4s
+step  3400 | loss 0.3208 | acc 0.867 | f1 0.866 | prec 0.870 | rec 0.861 | lr 2.0e-04 | 4s
+step  3500 | loss 0.3216 | acc 0.864 | f1 0.861 | prec 0.870 | rec 0.852 | lr 1.9e-04 | 3s
+step  3600 | loss 0.3459 | acc 0.853 | f1 0.855 | prec 0.855 | rec 0.856 | lr 1.9e-04 | 3s
+step  3700 | loss 0.3126 | acc 0.875 | f1 0.878 | prec 0.884 | rec 0.872 | lr 1.9e-04 | 3s
+step  3800 | loss 0.3231 | acc 0.866 | f1 0.867 | prec 0.869 | rec 0.865 | lr 1.9e-04 | 3s
+step  3900 | loss 0.3240 | acc 0.872 | f1 0.876 | prec 0.875 | rec 0.877 | lr 1.9e-04 | 3s
+step  4000 | loss 0.3223 | acc 0.867 | f1 0.869 | prec 0.873 | rec 0.865 | lr 1.9e-04 | 3s
+
+  [VAL] loss 0.3078 | auc 0.9441 | acc 0.870 | f1 0.874 | prec 0.854 | rec 0.895
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/step_4000.pt
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/best_val.pt
+  [BEST VAL AUC] 0.9441 at step 4000
+
+/content/work/train_hyena.py:365: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with autocast(dtype=torch.float16):
+step  4100 | loss 0.3114 | acc 0.873 | f1 0.874 | prec 0.883 | rec 0.865 | lr 1.9e-04 | 9s
+step  4200 | loss 0.3089 | acc 0.876 | f1 0.868 | prec 0.879 | rec 0.859 | lr 1.9e-04 | 3s
+step  4300 | loss 0.3056 | acc 0.871 | f1 0.873 | prec 0.873 | rec 0.873 | lr 1.9e-04 | 3s
+step  4400 | loss 0.3302 | acc 0.859 | f1 0.857 | prec 0.855 | rec 0.859 | lr 1.9e-04 | 3s
+step  4500 | loss 0.3125 | acc 0.872 | f1 0.876 | prec 0.874 | rec 0.878 | lr 1.9e-04 | 3s
+step  4600 | loss 0.3191 | acc 0.868 | f1 0.866 | prec 0.876 | rec 0.857 | lr 1.9e-04 | 3s
+step  4700 | loss 0.2918 | acc 0.885 | f1 0.886 | prec 0.894 | rec 0.878 | lr 1.9e-04 | 3s
+step  4800 | loss 0.2952 | acc 0.879 | f1 0.880 | prec 0.880 | rec 0.880 | lr 1.9e-04 | 3s
+step  4900 | loss 0.2975 | acc 0.878 | f1 0.880 | prec 0.885 | rec 0.876 | lr 1.9e-04 | 3s
+step  5000 | loss 0.2919 | acc 0.877 | f1 0.880 | prec 0.883 | rec 0.877 | lr 1.9e-04 | 3s
+
+  [VAL] loss 0.3019 | auc 0.9500 | acc 0.874 | f1 0.881 | prec 0.840 | rec 0.925
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/step_5000.pt
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/best_val.pt
+  [BEST VAL AUC] 0.9500 at step 5000
+
+/content/work/train_hyena.py:365: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with autocast(dtype=torch.float16):
+step  5100 | loss 0.2865 | acc 0.887 | f1 0.887 | prec 0.886 | rec 0.888 | lr 1.9e-04 | 9s
+step  5200 | loss 0.3065 | acc 0.875 | f1 0.877 | prec 0.883 | rec 0.870 | lr 1.9e-04 | 3s
+step  5300 | loss 0.3097 | acc 0.873 | f1 0.875 | prec 0.878 | rec 0.873 | lr 1.9e-04 | 3s
+step  5400 | loss 0.3024 | acc 0.875 | f1 0.874 | prec 0.874 | rec 0.874 | lr 1.9e-04 | 3s
+step  5500 | loss 0.2855 | acc 0.884 | f1 0.884 | prec 0.880 | rec 0.888 | lr 1.9e-04 | 3s
+step  5600 | loss 0.3091 | acc 0.866 | f1 0.868 | prec 0.871 | rec 0.866 | lr 1.9e-04 | 3s
+step  5700 | loss 0.2915 | acc 0.882 | f1 0.879 | prec 0.888 | rec 0.870 | lr 1.9e-04 | 4s
+step  5800 | loss 0.2778 | acc 0.884 | f1 0.885 | prec 0.885 | rec 0.885 | lr 1.8e-04 | 3s
+step  5900 | loss 0.2895 | acc 0.884 | f1 0.887 | prec 0.887 | rec 0.886 | lr 1.8e-04 | 3s
+step  6000 | loss 0.2734 | acc 0.888 | f1 0.890 | prec 0.888 | rec 0.893 | lr 1.8e-04 | 4s
+
+  [VAL] loss 0.3122 | auc 0.9584 | acc 0.871 | f1 0.859 | prec 0.952 | rec 0.783
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/step_6000.pt
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/best_val.pt
+  [BEST VAL AUC] 0.9584 at step 6000
+
+/content/work/train_hyena.py:365: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with autocast(dtype=torch.float16):
+step  6100 | loss 0.2779 | acc 0.888 | f1 0.886 | prec 0.895 | rec 0.877 | lr 1.8e-04 | 9s
+step  6200 | loss 0.2666 | acc 0.891 | f1 0.892 | prec 0.889 | rec 0.895 | lr 1.8e-04 | 4s
+step  6300 | loss 0.2849 | acc 0.886 | f1 0.888 | prec 0.893 | rec 0.883 | lr 1.8e-04 | 3s
+step  6400 | loss 0.2569 | acc 0.898 | f1 0.898 | prec 0.895 | rec 0.901 | lr 1.8e-04 | 4s
+step  6500 | loss 0.2649 | acc 0.885 | f1 0.889 | prec 0.889 | rec 0.890 | lr 1.8e-04 | 4s
+step  6600 | loss 0.2637 | acc 0.893 | f1 0.894 | prec 0.896 | rec 0.892 | lr 1.8e-04 | 3s
+step  6700 | loss 0.2616 | acc 0.896 | f1 0.900 | prec 0.898 | rec 0.902 | lr 1.8e-04 | 3s
+step  6800 | loss 0.2630 | acc 0.894 | f1 0.895 | prec 0.890 | rec 0.900 | lr 1.8e-04 | 4s
+step  6900 | loss 0.2414 | acc 0.906 | f1 0.908 | prec 0.901 | rec 0.915 | lr 1.8e-04 | 3s
+step  7000 | loss 0.2638 | acc 0.901 | f1 0.903 | prec 0.903 | rec 0.903 | lr 1.8e-04 | 3s
+
+  [VAL] loss 0.2459 | auc 0.9629 | acc 0.902 | f1 0.904 | prec 0.895 | rec 0.913
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/step_7000.pt
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/best_val.pt
+  [BEST VAL AUC] 0.9629 at step 7000
+
+/content/work/train_hyena.py:365: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with autocast(dtype=torch.float16):
+step  7100 | loss 0.2774 | acc 0.889 | f1 0.891 | prec 0.886 | rec 0.895 | lr 1.8e-04 | 9s
+step  7200 | loss 0.2675 | acc 0.892 | f1 0.896 | prec 0.894 | rec 0.898 | lr 1.8e-04 | 4s
+step  7300 | loss 0.2783 | acc 0.885 | f1 0.883 | prec 0.885 | rec 0.880 | lr 1.7e-04 | 3s
+step  7400 | loss 0.2412 | acc 0.903 | f1 0.904 | prec 0.904 | rec 0.904 | lr 1.7e-04 | 3s
+step  7500 | loss 0.2686 | acc 0.890 | f1 0.888 | prec 0.891 | rec 0.884 | lr 1.7e-04 | 3s
+step  7600 | loss 0.2494 | acc 0.903 | f1 0.903 | prec 0.905 | rec 0.901 | lr 1.7e-04 | 3s
+step  7700 | loss 0.2665 | acc 0.897 | f1 0.896 | prec 0.908 | rec 0.884 | lr 1.7e-04 | 3s
+step  7800 | loss 0.2434 | acc 0.902 | f1 0.901 | prec 0.903 | rec 0.898 | lr 1.7e-04 | 3s
+step  7900 | loss 0.2854 | acc 0.880 | f1 0.879 | prec 0.881 | rec 0.877 | lr 1.7e-04 | 4s
+step  8000 | loss 0.2399 | acc 0.903 | f1 0.903 | prec 0.903 | rec 0.903 | lr 1.7e-04 | 3s
+
+  [VAL] loss 0.2682 | auc 0.9640 | acc 0.893 | f1 0.888 | prec 0.937 | rec 0.844
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/step_8000.pt
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/best_val.pt
+  [BEST VAL AUC] 0.9640 at step 8000
+
+/content/work/train_hyena.py:365: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with autocast(dtype=torch.float16):
+step  8100 | loss 0.2293 | acc 0.904 | f1 0.906 | prec 0.904 | rec 0.908 | lr 1.7e-04 | 9s
+step  8200 | loss 0.2538 | acc 0.899 | f1 0.899 | prec 0.903 | rec 0.896 | lr 1.7e-04 | 3s
+step  8300 | loss 0.2466 | acc 0.900 | f1 0.899 | prec 0.900 | rec 0.899 | lr 1.7e-04 | 3s
+step  8400 | loss 0.2457 | acc 0.902 | f1 0.905 | prec 0.904 | rec 0.906 | lr 1.7e-04 | 3s
+step  8500 | loss 0.2473 | acc 0.898 | f1 0.897 | prec 0.899 | rec 0.895 | lr 1.7e-04 | 3s
+step  8600 | loss 0.2377 | acc 0.907 | f1 0.908 | prec 0.912 | rec 0.904 | lr 1.7e-04 | 3s
+step  8700 | loss 0.2515 | acc 0.900 | f1 0.903 | prec 0.896 | rec 0.910 | lr 1.6e-04 | 3s
+step  8800 | loss 0.2528 | acc 0.895 | f1 0.895 | prec 0.894 | rec 0.896 | lr 1.6e-04 | 3s
+step  8900 | loss 0.2485 | acc 0.898 | f1 0.898 | prec 0.904 | rec 0.892 | lr 1.6e-04 | 3s
+step  9000 | loss 0.2361 | acc 0.903 | f1 0.903 | prec 0.901 | rec 0.906 | lr 1.6e-04 | 3s
+
+  [VAL] loss 0.2422 | auc 0.9678 | acc 0.904 | f1 0.908 | prec 0.874 | rec 0.946
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/step_9000.pt
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/best_val.pt
+  [BEST VAL AUC] 0.9678 at step 9000
+
+/content/work/train_hyena.py:365: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with autocast(dtype=torch.float16):
+step  9100 | loss 0.2402 | acc 0.906 | f1 0.906 | prec 0.905 | rec 0.907 | lr 1.6e-04 | 9s
+step  9200 | loss 0.2236 | acc 0.913 | f1 0.916 | prec 0.908 | rec 0.924 | lr 1.6e-04 | 3s
+step  9300 | loss 0.2444 | acc 0.899 | f1 0.899 | prec 0.900 | rec 0.897 | lr 1.6e-04 | 3s
+step  9400 | loss 0.2293 | acc 0.910 | f1 0.910 | prec 0.907 | rec 0.912 | lr 1.6e-04 | 3s
+step  9500 | loss 0.2424 | acc 0.905 | f1 0.905 | prec 0.906 | rec 0.905 | lr 1.6e-04 | 3s
+step  9600 | loss 0.2257 | acc 0.914 | f1 0.914 | prec 0.914 | rec 0.913 | lr 1.6e-04 | 3s
+step  9700 | loss 0.2518 | acc 0.903 | f1 0.904 | prec 0.908 | rec 0.900 | lr 1.6e-04 | 3s
+step  9800 | loss 0.2319 | acc 0.913 | f1 0.914 | prec 0.909 | rec 0.919 | lr 1.5e-04 | 4s
+step  9900 | loss 0.2422 | acc 0.902 | f1 0.901 | prec 0.905 | rec 0.897 | lr 1.5e-04 | 3s
+step 10000 | loss 0.2392 | acc 0.906 | f1 0.906 | prec 0.904 | rec 0.909 | lr 1.5e-04 | 3s
+
+  [VAL] loss 0.2311 | auc 0.9688 | acc 0.908 | f1 0.906 | prec 0.927 | rec 0.886
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/step_10000.pt
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/best_val.pt
+  [BEST VAL AUC] 0.9688 at step 10000
+
+/content/work/train_hyena.py:365: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with autocast(dtype=torch.float16):
+step 10100 | loss 0.2240 | acc 0.910 | f1 0.911 | prec 0.907 | rec 0.916 | lr 1.5e-04 | 9s
+step 10200 | loss 0.2278 | acc 0.909 | f1 0.913 | prec 0.912 | rec 0.913 | lr 1.5e-04 | 3s
+step 10300 | loss 0.2089 | acc 0.920 | f1 0.922 | prec 0.923 | rec 0.921 | lr 1.5e-04 | 3s
+step 10400 | loss 0.2454 | acc 0.902 | f1 0.904 | prec 0.900 | rec 0.908 | lr 1.5e-04 | 3s
+step 10500 | loss 0.2435 | acc 0.905 | f1 0.905 | prec 0.907 | rec 0.902 | lr 1.5e-04 | 3s
+step 10600 | loss 0.2192 | acc 0.906 | f1 0.904 | prec 0.901 | rec 0.906 | lr 1.5e-04 | 3s
+step 10700 | loss 0.2130 | acc 0.917 | f1 0.920 | prec 0.922 | rec 0.917 | lr 1.5e-04 | 3s
+step 10800 | loss 0.2388 | acc 0.905 | f1 0.903 | prec 0.908 | rec 0.898 | lr 1.5e-04 | 3s
+step 10900 | loss 0.2342 | acc 0.909 | f1 0.911 | prec 0.909 | rec 0.914 | lr 1.4e-04 | 3s
+step 11000 | loss 0.2321 | acc 0.913 | f1 0.915 | prec 0.917 | rec 0.913 | lr 1.4e-04 | 3s
+
+  [VAL] loss 0.2203 | auc 0.9708 | acc 0.917 | f1 0.917 | prec 0.923 | rec 0.912
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/step_11000.pt
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/best_val.pt
+  [BEST VAL AUC] 0.9708 at step 11000
+
+/content/work/train_hyena.py:365: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with autocast(dtype=torch.float16):
+step 11100 | loss 0.2126 | acc 0.922 | f1 0.922 | prec 0.920 | rec 0.924 | lr 1.4e-04 | 9s
+step 11200 | loss 0.2211 | acc 0.915 | f1 0.915 | prec 0.916 | rec 0.914 | lr 1.4e-04 | 3s
+step 11300 | loss 0.2311 | acc 0.909 | f1 0.912 | prec 0.911 | rec 0.914 | lr 1.4e-04 | 3s
+step 11400 | loss 0.2228 | acc 0.922 | f1 0.922 | prec 0.914 | rec 0.929 | lr 1.4e-04 | 3s
+step 11500 | loss 0.2152 | acc 0.912 | f1 0.913 | prec 0.913 | rec 0.913 | lr 1.4e-04 | 3s
+step 11600 | loss 0.2344 | acc 0.907 | f1 0.907 | prec 0.907 | rec 0.906 | lr 1.4e-04 | 3s
+step 11700 | loss 0.2113 | acc 0.922 | f1 0.922 | prec 0.925 | rec 0.920 | lr 1.4e-04 | 3s
+step 11800 | loss 0.2390 | acc 0.906 | f1 0.906 | prec 0.908 | rec 0.905 | lr 1.4e-04 | 3s
+step 11900 | loss 0.2307 | acc 0.911 | f1 0.911 | prec 0.908 | rec 0.915 | lr 1.3e-04 | 3s
+step 12000 | loss 0.2307 | acc 0.911 | f1 0.912 | prec 0.915 | rec 0.908 | lr 1.3e-04 | 3s
+
+  [VAL] loss 0.2066 | auc 0.9733 | acc 0.920 | f1 0.921 | prec 0.920 | rec 0.922
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/step_12000.pt
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/best_val.pt
+  [BEST VAL AUC] 0.9733 at step 12000
+
+/content/work/train_hyena.py:365: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with autocast(dtype=torch.float16):
+step 12100 | loss 0.2111 | acc 0.918 | f1 0.919 | prec 0.916 | rec 0.922 | lr 1.3e-04 | 9s
+step 12200 | loss 0.2133 | acc 0.916 | f1 0.918 | prec 0.915 | rec 0.922 | lr 1.3e-04 | 3s
+step 12300 | loss 0.2239 | acc 0.912 | f1 0.913 | prec 0.914 | rec 0.913 | lr 1.3e-04 | 4s
+step 12400 | loss 0.2232 | acc 0.907 | f1 0.906 | prec 0.905 | rec 0.907 | lr 1.3e-04 | 3s
+step 12500 | loss 0.2362 | acc 0.905 | f1 0.908 | prec 0.904 | rec 0.913 | lr 1.3e-04 | 3s
+step 12600 | loss 0.2144 | acc 0.915 | f1 0.917 | prec 0.912 | rec 0.922 | lr 1.3e-04 | 3s
+step 12700 | loss 0.2306 | acc 0.909 | f1 0.909 | prec 0.905 | rec 0.913 | lr 1.3e-04 | 3s
+step 12800 | loss 0.2090 | acc 0.922 | f1 0.925 | prec 0.917 | rec 0.932 | lr 1.3e-04 | 3s
+step 12900 | loss 0.2131 | acc 0.912 | f1 0.912 | prec 0.911 | rec 0.914 | lr 1.2e-04 | 3s
+step 13000 | loss 0.2264 | acc 0.914 | f1 0.914 | prec 0.915 | rec 0.914 | lr 1.2e-04 | 3s
+
+  [VAL] loss 0.2130 | auc 0.9720 | acc 0.917 | f1 0.919 | prec 0.905 | rec 0.934
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/step_13000.pt
+
+/content/work/train_hyena.py:365: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with autocast(dtype=torch.float16):
+step 13100 | loss 0.2046 | acc 0.920 | f1 0.921 | prec 0.914 | rec 0.928 | lr 1.2e-04 | 8s
+step 13200 | loss 0.2121 | acc 0.917 | f1 0.921 | prec 0.914 | rec 0.929 | lr 1.2e-04 | 3s
+step 13300 | loss 0.2016 | acc 0.927 | f1 0.926 | prec 0.921 | rec 0.931 | lr 1.2e-04 | 3s
+step 13400 | loss 0.2036 | acc 0.919 | f1 0.920 | prec 0.919 | rec 0.921 | lr 1.2e-04 | 3s
+step 13500 | loss 0.2081 | acc 0.918 | f1 0.919 | prec 0.913 | rec 0.925 | lr 1.2e-04 | 3s
+step 13600 | loss 0.2093 | acc 0.922 | f1 0.924 | prec 0.925 | rec 0.922 | lr 1.2e-04 | 3s
+step 13700 | loss 0.2072 | acc 0.921 | f1 0.922 | prec 0.921 | rec 0.924 | lr 1.2e-04 | 3s
+step 13800 | loss 0.2244 | acc 0.917 | f1 0.916 | prec 0.911 | rec 0.921 | lr 1.2e-04 | 3s
+step 13900 | loss 0.2113 | acc 0.918 | f1 0.920 | prec 0.919 | rec 0.921 | lr 1.1e-04 | 3s
+step 14000 | loss 0.2200 | acc 0.908 | f1 0.910 | prec 0.903 | rec 0.917 | lr 1.1e-04 | 3s
+
+  [VAL] loss 0.1982 | auc 0.9753 | acc 0.924 | f1 0.925 | prec 0.914 | rec 0.937
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/step_14000.pt
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/best_val.pt
+  [BEST VAL AUC] 0.9753 at step 14000
+
+/content/work/train_hyena.py:365: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with autocast(dtype=torch.float16):
+step 14100 | loss 0.2250 | acc 0.913 | f1 0.916 | prec 0.912 | rec 0.919 | lr 1.1e-04 | 9s
+step 14200 | loss 0.1816 | acc 0.929 | f1 0.931 | prec 0.926 | rec 0.935 | lr 1.1e-04 | 3s
+step 14300 | loss 0.2097 | acc 0.918 | f1 0.919 | prec 0.921 | rec 0.917 | lr 1.1e-04 | 3s
+step 14400 | loss 0.2168 | acc 0.917 | f1 0.917 | prec 0.914 | rec 0.920 | lr 1.1e-04 | 3s
+step 14500 | loss 0.2098 | acc 0.918 | f1 0.918 | prec 0.921 | rec 0.915 | lr 1.1e-04 | 3s
+step 14600 | loss 0.2057 | acc 0.922 | f1 0.922 | prec 0.920 | rec 0.923 | lr 1.1e-04 | 3s
+step 14700 | loss 0.2138 | acc 0.914 | f1 0.916 | prec 0.913 | rec 0.919 | lr 1.1e-04 | 3s
+step 14800 | loss 0.2258 | acc 0.907 | f1 0.905 | prec 0.904 | rec 0.906 | lr 1.0e-04 | 3s
+step 14900 | loss 0.2062 | acc 0.922 | f1 0.920 | prec 0.918 | rec 0.922 | lr 1.0e-04 | 3s
+step 15000 | loss 0.1954 | acc 0.928 | f1 0.928 | prec 0.926 | rec 0.929 | lr 1.0e-04 | 3s
+
+  [VAL] loss 0.1952 | auc 0.9764 | acc 0.925 | f1 0.926 | prec 0.922 | rec 0.930
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/step_15000.pt
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/best_val.pt
+  [BEST VAL AUC] 0.9764 at step 15000
+
+/content/work/train_hyena.py:365: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with autocast(dtype=torch.float16):
+step 15100 | loss 0.2133 | acc 0.912 | f1 0.912 | prec 0.908 | rec 0.916 | lr 1.0e-04 | 9s
+step 15200 | loss 0.2068 | acc 0.922 | f1 0.921 | prec 0.925 | rec 0.918 | lr 1.0e-04 | 3s
+step 15300 | loss 0.2085 | acc 0.924 | f1 0.926 | prec 0.919 | rec 0.932 | lr 9.9e-05 | 3s
+step 15400 | loss 0.2120 | acc 0.921 | f1 0.923 | prec 0.918 | rec 0.929 | lr 9.8e-05 | 3s
+step 15500 | loss 0.1881 | acc 0.929 | f1 0.930 | prec 0.928 | rec 0.933 | lr 9.7e-05 | 3s
+step 15600 | loss 0.2072 | acc 0.922 | f1 0.922 | prec 0.915 | rec 0.930 | lr 9.6e-05 | 3s
+step 15700 | loss 0.1942 | acc 0.934 | f1 0.934 | prec 0.929 | rec 0.939 | lr 9.5e-05 | 3s
+step 15800 | loss 0.1810 | acc 0.934 | f1 0.935 | prec 0.932 | rec 0.938 | lr 9.4e-05 | 4s
+step 15900 | loss 0.1737 | acc 0.932 | f1 0.933 | prec 0.932 | rec 0.934 | lr 9.3e-05 | 3s
+step 16000 | loss 0.1913 | acc 0.932 | f1 0.933 | prec 0.929 | rec 0.937 | lr 9.2e-05 | 3s
+
+  [VAL] loss 0.1837 | auc 0.9789 | acc 0.932 | f1 0.934 | prec 0.919 | rec 0.950
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/step_16000.pt
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/best_val.pt
+  [BEST VAL AUC] 0.9789 at step 16000
+
+/content/work/train_hyena.py:365: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with autocast(dtype=torch.float16):
+step 16100 | loss 0.1792 | acc 0.927 | f1 0.930 | prec 0.923 | rec 0.937 | lr 9.1e-05 | 9s
+step 16200 | loss 0.1851 | acc 0.934 | f1 0.936 | prec 0.931 | rec 0.941 | lr 9.0e-05 | 3s
+step 16300 | loss 0.1771 | acc 0.935 | f1 0.936 | prec 0.931 | rec 0.941 | lr 8.9e-05 | 3s
+step 16400 | loss 0.1952 | acc 0.932 | f1 0.932 | prec 0.929 | rec 0.934 | lr 8.8e-05 | 3s
+step 16500 | loss 0.1630 | acc 0.938 | f1 0.940 | prec 0.936 | rec 0.944 | lr 8.7e-05 | 3s
+step 16600 | loss 0.1574 | acc 0.942 | f1 0.943 | prec 0.943 | rec 0.942 | lr 8.6e-05 | 3s
+step 16700 | loss 0.1887 | acc 0.928 | f1 0.930 | prec 0.923 | rec 0.936 | lr 8.5e-05 | 3s
+step 16800 | loss 0.1913 | acc 0.928 | f1 0.928 | prec 0.924 | rec 0.933 | lr 8.4e-05 | 3s
+step 16900 | loss 0.1887 | acc 0.930 | f1 0.930 | prec 0.926 | rec 0.934 | lr 8.3e-05 | 3s
+step 17000 | loss 0.1908 | acc 0.925 | f1 0.926 | prec 0.923 | rec 0.928 | lr 8.1e-05 | 3s
+
+  [VAL] loss 0.1822 | auc 0.9790 | acc 0.932 | f1 0.933 | prec 0.925 | rec 0.942
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/step_17000.pt
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/best_val.pt
+  [BEST VAL AUC] 0.9790 at step 17000
+
+/content/work/train_hyena.py:365: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with autocast(dtype=torch.float16):
+step 17100 | loss 0.2029 | acc 0.927 | f1 0.928 | prec 0.920 | rec 0.936 | lr 8.0e-05 | 9s
+step 17200 | loss 0.1775 | acc 0.931 | f1 0.933 | prec 0.927 | rec 0.938 | lr 7.9e-05 | 3s
+step 17300 | loss 0.1786 | acc 0.929 | f1 0.930 | prec 0.926 | rec 0.935 | lr 7.8e-05 | 3s
+step 17400 | loss 0.1828 | acc 0.931 | f1 0.931 | prec 0.930 | rec 0.932 | lr 7.7e-05 | 3s
+step 17500 | loss 0.1774 | acc 0.934 | f1 0.935 | prec 0.933 | rec 0.936 | lr 7.6e-05 | 3s
+step 17600 | loss 0.1876 | acc 0.928 | f1 0.931 | prec 0.922 | rec 0.939 | lr 7.5e-05 | 3s
+step 17700 | loss 0.1824 | acc 0.932 | f1 0.931 | prec 0.932 | rec 0.930 | lr 7.4e-05 | 3s
+step 17800 | loss 0.1738 | acc 0.933 | f1 0.933 | prec 0.927 | rec 0.939 | lr 7.3e-05 | 3s
+step 17900 | loss 0.1801 | acc 0.931 | f1 0.933 | prec 0.928 | rec 0.937 | lr 7.2e-05 | 3s
+step 18000 | loss 0.1851 | acc 0.928 | f1 0.928 | prec 0.922 | rec 0.934 | lr 7.1e-05 | 3s
+
+  [VAL] loss 0.1769 | auc 0.9802 | acc 0.935 | f1 0.935 | prec 0.929 | rec 0.942
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/step_18000.pt
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/best_val.pt
+  [BEST VAL AUC] 0.9802 at step 18000
+
+/content/work/train_hyena.py:365: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with autocast(dtype=torch.float16):
+step 18100 | loss 0.1897 | acc 0.929 | f1 0.929 | prec 0.932 | rec 0.927 | lr 7.0e-05 | 9s
+step 18200 | loss 0.1895 | acc 0.926 | f1 0.926 | prec 0.921 | rec 0.931 | lr 6.9e-05 | 3s
+step 18300 | loss 0.1625 | acc 0.940 | f1 0.942 | prec 0.935 | rec 0.949 | lr 6.8e-05 | 3s
+step 18400 | loss 0.1790 | acc 0.932 | f1 0.933 | prec 0.929 | rec 0.937 | lr 6.7e-05 | 3s
+step 18500 | loss 0.1702 | acc 0.935 | f1 0.936 | prec 0.932 | rec 0.940 | lr 6.6e-05 | 3s
+step 18600 | loss 0.1811 | acc 0.933 | f1 0.934 | prec 0.921 | rec 0.947 | lr 6.5e-05 | 3s
+step 18700 | loss 0.1968 | acc 0.927 | f1 0.930 | prec 0.921 | rec 0.939 | lr 6.4e-05 | 3s
+step 18800 | loss 0.1693 | acc 0.937 | f1 0.935 | prec 0.934 | rec 0.936 | lr 6.3e-05 | 3s
+step 18900 | loss 0.1719 | acc 0.937 | f1 0.935 | prec 0.927 | rec 0.943 | lr 6.2e-05 | 3s
+step 19000 | loss 0.1816 | acc 0.934 | f1 0.934 | prec 0.929 | rec 0.940 | lr 6.1e-05 | 3s
+
+  [VAL] loss 0.1753 | auc 0.9805 | acc 0.933 | f1 0.934 | prec 0.923 | rec 0.945
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/step_19000.pt
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/best_val.pt
+  [BEST VAL AUC] 0.9805 at step 19000
+
+/content/work/train_hyena.py:365: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with autocast(dtype=torch.float16):
+step 19100 | loss 0.1879 | acc 0.932 | f1 0.934 | prec 0.928 | rec 0.940 | lr 6.0e-05 | 8s
+step 19200 | loss 0.1728 | acc 0.939 | f1 0.940 | prec 0.933 | rec 0.947 | lr 5.9e-05 | 3s
+step 19300 | loss 0.1788 | acc 0.933 | f1 0.936 | prec 0.936 | rec 0.937 | lr 5.8e-05 | 3s
+step 19400 | loss 0.1782 | acc 0.929 | f1 0.929 | prec 0.929 | rec 0.929 | lr 5.7e-05 | 3s
+step 19500 | loss 0.1720 | acc 0.933 | f1 0.934 | prec 0.929 | rec 0.938 | lr 5.6e-05 | 3s
+step 19600 | loss 0.1767 | acc 0.934 | f1 0.935 | prec 0.935 | rec 0.935 | lr 5.5e-05 | 3s
+step 19700 | loss 0.1715 | acc 0.938 | f1 0.939 | prec 0.931 | rec 0.948 | lr 5.4e-05 | 3s
+step 19800 | loss 0.1988 | acc 0.925 | f1 0.924 | prec 0.920 | rec 0.928 | lr 5.3e-05 | 3s
+step 19900 | loss 0.1774 | acc 0.933 | f1 0.933 | prec 0.932 | rec 0.933 | lr 5.2e-05 | 3s
+step 20000 | loss 0.1698 | acc 0.937 | f1 0.940 | prec 0.933 | rec 0.947 | lr 5.2e-05 | 3s
+
+  [VAL] loss 0.1774 | auc 0.9809 | acc 0.934 | f1 0.935 | prec 0.920 | rec 0.952
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/step_20000.pt
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/best_val.pt
+  [BEST VAL AUC] 0.9809 at step 20000
+
+/content/work/train_hyena.py:365: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with autocast(dtype=torch.float16):
+step 20100 | loss 0.1575 | acc 0.939 | f1 0.941 | prec 0.943 | rec 0.940 | lr 5.1e-05 | 8s
+step 20200 | loss 0.1651 | acc 0.940 | f1 0.941 | prec 0.939 | rec 0.943 | lr 5.0e-05 | 3s
+step 20300 | loss 0.1702 | acc 0.936 | f1 0.937 | prec 0.931 | rec 0.943 | lr 4.9e-05 | 3s
+step 20400 | loss 0.1713 | acc 0.939 | f1 0.939 | prec 0.937 | rec 0.940 | lr 4.8e-05 | 3s
+step 20500 | loss 0.1611 | acc 0.942 | f1 0.944 | prec 0.940 | rec 0.948 | lr 4.7e-05 | 3s
+step 20600 | loss 0.1501 | acc 0.946 | f1 0.946 | prec 0.942 | rec 0.951 | lr 4.6e-05 | 3s
+step 20700 | loss 0.1589 | acc 0.942 | f1 0.943 | prec 0.936 | rec 0.951 | lr 4.5e-05 | 3s
+step 20800 | loss 0.1726 | acc 0.936 | f1 0.938 | prec 0.933 | rec 0.942 | lr 4.4e-05 | 3s
+step 20900 | loss 0.1694 | acc 0.937 | f1 0.938 | prec 0.931 | rec 0.945 | lr 4.3e-05 | 3s
+step 21000 | loss 0.1756 | acc 0.934 | f1 0.936 | prec 0.929 | rec 0.943 | lr 4.3e-05 | 3s
+
+  [VAL] loss 0.1746 | auc 0.9807 | acc 0.936 | f1 0.937 | prec 0.925 | rec 0.951
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/step_21000.pt
+
+/content/work/train_hyena.py:365: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with autocast(dtype=torch.float16):
+step 21100 | loss 0.1565 | acc 0.942 | f1 0.943 | prec 0.941 | rec 0.946 | lr 4.2e-05 | 8s
+step 21200 | loss 0.1746 | acc 0.937 | f1 0.937 | prec 0.929 | rec 0.945 | lr 4.1e-05 | 3s
+step 21300 | loss 0.1636 | acc 0.940 | f1 0.938 | prec 0.936 | rec 0.941 | lr 4.0e-05 | 3s
+step 21400 | loss 0.1670 | acc 0.940 | f1 0.940 | prec 0.936 | rec 0.944 | lr 3.9e-05 | 3s
+step 21500 | loss 0.1566 | acc 0.943 | f1 0.944 | prec 0.938 | rec 0.949 | lr 3.8e-05 | 3s
+step 21600 | loss 0.1563 | acc 0.942 | f1 0.944 | prec 0.941 | rec 0.948 | lr 3.7e-05 | 3s
+step 21700 | loss 0.1686 | acc 0.939 | f1 0.939 | prec 0.929 | rec 0.949 | lr 3.7e-05 | 3s
+step 21800 | loss 0.1627 | acc 0.939 | f1 0.938 | prec 0.939 | rec 0.938 | lr 3.6e-05 | 3s
+step 21900 | loss 0.1698 | acc 0.936 | f1 0.937 | prec 0.925 | rec 0.948 | lr 3.5e-05 | 3s
+step 22000 | loss 0.1602 | acc 0.938 | f1 0.940 | prec 0.935 | rec 0.945 | lr 3.4e-05 | 3s
+
+  [VAL] loss 0.1759 | auc 0.9811 | acc 0.934 | f1 0.936 | prec 0.917 | rec 0.956
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/step_22000.pt
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/best_val.pt
+  [BEST VAL AUC] 0.9811 at step 22000
+
+/content/work/train_hyena.py:365: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with autocast(dtype=torch.float16):
+step 22100 | loss 0.1646 | acc 0.938 | f1 0.937 | prec 0.931 | rec 0.944 | lr 3.3e-05 | 8s
+step 22200 | loss 0.1727 | acc 0.940 | f1 0.941 | prec 0.934 | rec 0.947 | lr 3.3e-05 | 3s
+step 22300 | loss 0.1586 | acc 0.944 | f1 0.945 | prec 0.933 | rec 0.958 | lr 3.2e-05 | 3s
+step 22400 | loss 0.1570 | acc 0.942 | f1 0.942 | prec 0.939 | rec 0.946 | lr 3.1e-05 | 3s
+step 22500 | loss 0.1490 | acc 0.947 | f1 0.946 | prec 0.945 | rec 0.947 | lr 3.0e-05 | 3s
+step 22600 | loss 0.1590 | acc 0.946 | f1 0.948 | prec 0.941 | rec 0.954 | lr 2.9e-05 | 3s
+step 22700 | loss 0.1602 | acc 0.940 | f1 0.941 | prec 0.940 | rec 0.942 | lr 2.9e-05 | 3s
+step 22800 | loss 0.1594 | acc 0.941 | f1 0.941 | prec 0.941 | rec 0.941 | lr 2.8e-05 | 3s
+step 22900 | loss 0.1675 | acc 0.939 | f1 0.940 | prec 0.932 | rec 0.949 | lr 2.7e-05 | 3s
+step 23000 | loss 0.1506 | acc 0.946 | f1 0.947 | prec 0.942 | rec 0.952 | lr 2.7e-05 | 3s
+
+  [VAL] loss 0.1675 | auc 0.9822 | acc 0.939 | f1 0.940 | prec 0.934 | rec 0.946
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/step_23000.pt
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/best_val.pt
+  [BEST VAL AUC] 0.9822 at step 23000
+
+/content/work/train_hyena.py:365: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with autocast(dtype=torch.float16):
+step 23100 | loss 0.1638 | acc 0.939 | f1 0.940 | prec 0.934 | rec 0.946 | lr 2.6e-05 | 8s
+step 23200 | loss 0.1644 | acc 0.938 | f1 0.940 | prec 0.935 | rec 0.944 | lr 2.5e-05 | 3s
+step 23300 | loss 0.1617 | acc 0.939 | f1 0.940 | prec 0.932 | rec 0.947 | lr 2.4e-05 | 3s
+step 23400 | loss 0.1588 | acc 0.943 | f1 0.943 | prec 0.938 | rec 0.948 | lr 2.4e-05 | 3s
+step 23500 | loss 0.1562 | acc 0.940 | f1 0.942 | prec 0.938 | rec 0.946 | lr 2.3e-05 | 3s
+step 23600 | loss 0.1445 | acc 0.944 | f1 0.945 | prec 0.942 | rec 0.948 | lr 2.2e-05 | 3s
+step 23700 | loss 0.1439 | acc 0.947 | f1 0.948 | prec 0.943 | rec 0.953 | lr 2.2e-05 | 3s
+step 23800 | loss 0.1571 | acc 0.942 | f1 0.943 | prec 0.941 | rec 0.945 | lr 2.1e-05 | 3s
+step 23900 | loss 0.1365 | acc 0.952 | f1 0.952 | prec 0.947 | rec 0.958 | lr 2.0e-05 | 3s
+step 24000 | loss 0.1548 | acc 0.943 | f1 0.944 | prec 0.936 | rec 0.952 | lr 2.0e-05 | 3s
+
+  [VAL] loss 0.1642 | auc 0.9830 | acc 0.940 | f1 0.941 | prec 0.935 | rec 0.948
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/step_24000.pt
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/best_val.pt
+  [BEST VAL AUC] 0.9830 at step 24000
+
+/content/work/train_hyena.py:365: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with autocast(dtype=torch.float16):
+step 24100 | loss 0.1511 | acc 0.946 | f1 0.946 | prec 0.949 | rec 0.943 | lr 1.9e-05 | 9s
+step 24200 | loss 0.1551 | acc 0.948 | f1 0.948 | prec 0.940 | rec 0.956 | lr 1.8e-05 | 3s
+step 24300 | loss 0.1537 | acc 0.944 | f1 0.945 | prec 0.941 | rec 0.949 | lr 1.8e-05 | 3s
+step 24400 | loss 0.1593 | acc 0.943 | f1 0.945 | prec 0.935 | rec 0.954 | lr 1.7e-05 | 3s
+step 24500 | loss 0.1506 | acc 0.946 | f1 0.948 | prec 0.942 | rec 0.953 | lr 1.7e-05 | 3s
+step 24600 | loss 0.1567 | acc 0.941 | f1 0.943 | prec 0.935 | rec 0.952 | lr 1.6e-05 | 3s
+step 24700 | loss 0.1408 | acc 0.952 | f1 0.953 | prec 0.947 | rec 0.960 | lr 1.6e-05 | 3s
+step 24800 | loss 0.1435 | acc 0.948 | f1 0.947 | prec 0.940 | rec 0.955 | lr 1.5e-05 | 3s
+step 24900 | loss 0.1487 | acc 0.946 | f1 0.947 | prec 0.948 | rec 0.946 | lr 1.4e-05 | 3s
+step 25000 | loss 0.1644 | acc 0.942 | f1 0.941 | prec 0.934 | rec 0.949 | lr 1.4e-05 | 3s
+
+  [VAL] loss 0.1653 | auc 0.9827 | acc 0.941 | f1 0.942 | prec 0.935 | rec 0.949
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/step_25000.pt
+
+/content/work/train_hyena.py:365: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with autocast(dtype=torch.float16):
+step 25100 | loss 0.1556 | acc 0.947 | f1 0.947 | prec 0.942 | rec 0.951 | lr 1.3e-05 | 8s
+step 25200 | loss 0.1571 | acc 0.944 | f1 0.946 | prec 0.940 | rec 0.952 | lr 1.3e-05 | 3s
+step 25300 | loss 0.1141 | acc 0.959 | f1 0.960 | prec 0.958 | rec 0.961 | lr 1.2e-05 | 3s
+step 25400 | loss 0.1502 | acc 0.948 | f1 0.949 | prec 0.943 | rec 0.955 | lr 1.2e-05 | 3s
+step 25500 | loss 0.1427 | acc 0.950 | f1 0.950 | prec 0.945 | rec 0.956 | lr 1.1e-05 | 3s
+step 25600 | loss 0.1340 | acc 0.952 | f1 0.952 | prec 0.952 | rec 0.953 | lr 1.1e-05 | 3s
+step 25700 | loss 0.1335 | acc 0.953 | f1 0.955 | prec 0.944 | rec 0.965 | lr 1.0e-05 | 3s
+step 25800 | loss 0.1360 | acc 0.950 | f1 0.951 | prec 0.947 | rec 0.955 | lr 9.8e-06 | 3s
+step 25900 | loss 0.1397 | acc 0.948 | f1 0.950 | prec 0.945 | rec 0.954 | lr 9.4e-06 | 3s
+step 26000 | loss 0.1271 | acc 0.956 | f1 0.956 | prec 0.951 | rec 0.962 | lr 8.9e-06 | 3s
+
+  [VAL] loss 0.1681 | auc 0.9829 | acc 0.940 | f1 0.941 | prec 0.939 | rec 0.943
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/step_26000.pt
+
+/content/work/train_hyena.py:365: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with autocast(dtype=torch.float16):
+step 26100 | loss 0.1388 | acc 0.949 | f1 0.947 | prec 0.948 | rec 0.947 | lr 8.5e-06 | 8s
+step 26200 | loss 0.1478 | acc 0.949 | f1 0.951 | prec 0.944 | rec 0.957 | lr 8.1e-06 | 3s
+step 26300 | loss 0.1399 | acc 0.948 | f1 0.949 | prec 0.944 | rec 0.955 | lr 7.7e-06 | 3s
+step 26400 | loss 0.1366 | acc 0.953 | f1 0.954 | prec 0.946 | rec 0.962 | lr 7.3e-06 | 3s
+step 26500 | loss 0.1466 | acc 0.946 | f1 0.945 | prec 0.935 | rec 0.955 | lr 6.9e-06 | 3s
+step 26600 | loss 0.1562 | acc 0.944 | f1 0.942 | prec 0.945 | rec 0.939 | lr 6.5e-06 | 3s
+step 26700 | loss 0.1313 | acc 0.952 | f1 0.953 | prec 0.948 | rec 0.959 | lr 6.1e-06 | 3s
+step 26800 | loss 0.1498 | acc 0.948 | f1 0.950 | prec 0.935 | rec 0.964 | lr 5.8e-06 | 3s
+step 26900 | loss 0.1485 | acc 0.947 | f1 0.949 | prec 0.940 | rec 0.958 | lr 5.4e-06 | 3s
+step 27000 | loss 0.1423 | acc 0.950 | f1 0.951 | prec 0.946 | rec 0.956 | lr 5.1e-06 | 3s
+
+  [VAL] loss 0.1661 | auc 0.9827 | acc 0.940 | f1 0.941 | prec 0.933 | rec 0.950
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/step_27000.pt
+
+/content/work/train_hyena.py:365: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with autocast(dtype=torch.float16):
+step 27100 | loss 0.1560 | acc 0.949 | f1 0.950 | prec 0.944 | rec 0.957 | lr 4.7e-06 | 8s
+step 27200 | loss 0.1359 | acc 0.947 | f1 0.948 | prec 0.943 | rec 0.953 | lr 4.4e-06 | 3s
+step 27300 | loss 0.1371 | acc 0.953 | f1 0.956 | prec 0.946 | rec 0.965 | lr 4.1e-06 | 3s
+step 27400 | loss 0.1596 | acc 0.943 | f1 0.942 | prec 0.938 | rec 0.947 | lr 3.8e-06 | 3s
+step 27500 | loss 0.1318 | acc 0.954 | f1 0.954 | prec 0.949 | rec 0.959 | lr 3.5e-06 | 3s
+step 27600 | loss 0.1438 | acc 0.950 | f1 0.951 | prec 0.953 | rec 0.949 | lr 3.2e-06 | 3s
+step 27700 | loss 0.1317 | acc 0.952 | f1 0.952 | prec 0.948 | rec 0.956 | lr 3.0e-06 | 3s
+step 27800 | loss 0.1369 | acc 0.950 | f1 0.951 | prec 0.945 | rec 0.957 | lr 2.7e-06 | 3s
+step 27900 | loss 0.1345 | acc 0.951 | f1 0.952 | prec 0.943 | rec 0.961 | lr 2.5e-06 | 3s
+step 28000 | loss 0.1177 | acc 0.957 | f1 0.957 | prec 0.954 | rec 0.960 | lr 2.3e-06 | 3s
+
+  [VAL] loss 0.1668 | auc 0.9829 | acc 0.940 | f1 0.941 | prec 0.934 | rec 0.948
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/step_28000.pt
+
+/content/work/train_hyena.py:365: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with autocast(dtype=torch.float16):
+step 28100 | loss 0.1475 | acc 0.943 | f1 0.944 | prec 0.941 | rec 0.948 | lr 2.0e-06 | 8s
+step 28200 | loss 0.1507 | acc 0.949 | f1 0.948 | prec 0.944 | rec 0.952 | lr 1.8e-06 | 3s
+step 28300 | loss 0.1232 | acc 0.958 | f1 0.958 | prec 0.958 | rec 0.958 | lr 1.6e-06 | 3s
+step 28400 | loss 0.1578 | acc 0.944 | f1 0.944 | prec 0.940 | rec 0.948 | lr 1.4e-06 | 3s
+step 28500 | loss 0.1357 | acc 0.952 | f1 0.954 | prec 0.950 | rec 0.958 | lr 1.3e-06 | 3s
+step 28600 | loss 0.1453 | acc 0.947 | f1 0.947 | prec 0.942 | rec 0.951 | lr 1.1e-06 | 3s
+step 28700 | loss 0.1382 | acc 0.949 | f1 0.949 | prec 0.944 | rec 0.955 | lr 9.6e-07 | 3s
+step 28800 | loss 0.1548 | acc 0.949 | f1 0.949 | prec 0.944 | rec 0.954 | lr 8.2e-07 | 3s
+step 28900 | loss 0.1455 | acc 0.945 | f1 0.945 | prec 0.939 | rec 0.952 | lr 6.9e-07 | 3s
+step 29000 | loss 0.1243 | acc 0.955 | f1 0.954 | prec 0.956 | rec 0.953 | lr 5.7e-07 | 3s
+
+  [VAL] loss 0.1663 | auc 0.9830 | acc 0.940 | f1 0.941 | prec 0.933 | rec 0.950
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/step_29000.pt
+
+/content/work/train_hyena.py:365: FutureWarning: `torch.cuda.amp.autocast(args...)` is deprecated. Please use `torch.amp.autocast('cuda', args...)` instead.
+  with autocast(dtype=torch.float16):
+step 29100 | loss 0.1290 | acc 0.954 | f1 0.954 | prec 0.948 | rec 0.960 | lr 4.6e-07 | 8s
+step 29200 | loss 0.1489 | acc 0.948 | f1 0.949 | prec 0.945 | rec 0.954 | lr 3.6e-07 | 3s
+step 29300 | loss 0.1613 | acc 0.948 | f1 0.949 | prec 0.947 | rec 0.951 | lr 2.8e-07 | 3s
+step 29400 | loss 0.1342 | acc 0.954 | f1 0.954 | prec 0.948 | rec 0.961 | lr 2.0e-07 | 3s
+step 29500 | loss 0.1262 | acc 0.951 | f1 0.952 | prec 0.943 | rec 0.960 | lr 1.4e-07 | 3s
+step 29600 | loss 0.1460 | acc 0.947 | f1 0.948 | prec 0.938 | rec 0.958 | lr 9.1e-08 | 3s
+step 29700 | loss 0.1436 | acc 0.947 | f1 0.947 | prec 0.940 | rec 0.954 | lr 5.1e-08 | 3s
+step 29800 | loss 0.1480 | acc 0.949 | f1 0.949 | prec 0.940 | rec 0.959 | lr 2.3e-08 | 3s
+step 29900 | loss 0.1387 | acc 0.951 | f1 0.952 | prec 0.950 | rec 0.954 | lr 5.7e-09 | 3s
+step 30000 | loss 0.1487 | acc 0.947 | f1 0.948 | prec 0.941 | rec 0.954 | lr 0.0e+00 | 3s
+
+  [VAL] loss 0.1660 | auc 0.9830 | acc 0.940 | f1 0.941 | prec 0.934 | rec 0.949
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/step_30000.pt
+
+  [saved] /content/drive/MyDrive/Mamba-DNA-1/checkpoints_hyena/final.pt
+
+Training complete.
+
+============================================================
+  FINAL TEST EVALUATION — HyenaDNA (chr19 + chr22, held out)
+============================================================
+  Loaded best_val.pt from step 24000 (val_auc=0.9830)
+
+  Overall test AUC : 0.9683
+  Acc  : 0.921   F1   : 0.922
+  Prec : 0.904   Rec  : 0.941
+
+  Per-chromosome test AUC:
+    chr19: AUC=0.9659  n=11,104  cancer_frac=0.500
+    chr22: AUC=0.9741  n= 4,699  cancer_frac=0.500
+
+============================================================
+  Results saved: /content/drive/MyDrive/Mamba-DNA-1/reports/hyena_results.json
+

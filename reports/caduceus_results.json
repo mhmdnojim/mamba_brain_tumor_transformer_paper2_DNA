@@ -1,0 +1,22 @@
+{
+  "model": "Caduceus-PS, d_model=288, n_layer=6, rcps=True, bidirectional=True, 3.62M params",
+  "best_val_step": 22000,
+  "best_val_auc": 0.9766821165919771,
+  "test_auc": 0.9624273361204818,
+  "test_acc": 0.9019806365874188,
+  "test_f1": 0.900032263474528,
+  "test_precision": 0.9183458448558958,
+  "test_recall": 0.8824348266250539,
+  "per_chromosome": {
+    "chr19": {
+      "auc": 0.9600120409915371,
+      "n": 11104,
+      "cancer_frac": 0.5
+    },
+    "chr22": {
+      "auc": 0.9683687037489922,
+      "n": 4699,
+      "cancer_frac": 0.5001064056182166
+    }
+  }
+}

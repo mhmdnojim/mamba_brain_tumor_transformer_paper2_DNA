@@ -1,0 +1,32 @@
+{
+  "model": "Basset-full, 3.97M params",
+  "variant": "full",
+  "training_setup": {
+    "split": "chromosome-disjoint: train/val/test",
+    "test_chroms": [
+      "chr19",
+      "chr22"
+    ],
+    "max_steps": 25000,
+    "best_val_auc": 0.9556
+  },
+  "test_results": {
+    "overall_auc": 0.9427,
+    "overall_acc": 0.8732,
+    "overall_f1": 0.8745,
+    "overall_precision": 0.8658,
+    "overall_recall": 0.8833,
+    "per_chromosome": {
+      "chr19": {
+        "auc": 0.9417,
+        "n": 11104,
+        "cancer_frac": 0.5
+      },
+      "chr22": {
+        "auc": 0.945,
+        "n": 4699,
+        "cancer_frac": 0.5
+      }
+    }
+  }
+}

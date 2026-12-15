@@ -1,0 +1,22 @@
+{
+  "model": "HyenaDNA from-scratch, d_model=256, n_layer=4, order=2, filter_order=128, mlp_ratio=4, 3.45M params",
+  "best_val_step": 24000,
+  "best_val_auc": 0.9830190778927476,
+  "test_auc": 0.9683070531361412,
+  "test_acc": 0.9208378156040493,
+  "test_f1": 0.9224378398765761,
+  "test_precision": 0.9042178193741287,
+  "test_recall": 0.9414072386725622,
+  "per_chromosome": {
+    "chr19": {
+      "auc": 0.9659128924644338,
+      "n": 11104,
+      "cancer_frac": 0.5
+    },
+    "chr22": {
+      "auc": 0.9741171888445059,
+      "n": 4699,
+      "cancer_frac": 0.5001064056182166
+    }
+  }
+}

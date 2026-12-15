@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project Context — DNA Cancer-Mutation Classification Benchmark</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f7;
+    --surface: #fcfcfb;
+    --ink: #0b0b0b;
+    --ink-2: #52514e;
+    --muted: #898781;
+    --grid: #e1e0d9;
+    --axis: #c3c2b7;
+    --border: rgba(11,11,11,0.10);
+    --code-bg: #f0efec;
+    --series-1: #2a78d6;
+    --accent-wash: rgba(42,120,214,0.07);
+    --row-hi: rgba(42,120,214,0.06);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --page: #0d0d0d;
+      --surface: #1a1a19;
+      --ink: #f0efec;
+      --ink-2: #c3c2b7;
+      --muted: #898781;
+      --grid: #2c2c2a;
+      --axis: #383835;
+      --border: rgba(255,255,255,0.10);
+      --code-bg: #262624;
+      --series-1: #3987e5;
+      --accent-wash: rgba(57,135,229,0.10);
+      --row-hi: rgba(57,135,229,0.09);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0d0d0d;
+    --surface: #1a1a19;
+    --ink: #f0efec;
+    --ink-2: #c3c2b7;
+    --muted: #898781;
+    --grid: #2c2c2a;
+    --axis: #383835;
+    --border: rgba(255,255,255,0.10);
+    --code-bg: #262624;
+    --series-1: #3987e5;
+    --accent-wash: rgba(57,135,229,0.10);
+    --row-hi: rgba(57,135,229,0.09);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font: 15px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--series-1); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code {
+    font: 0.86em/1.4 ui-monospace, "Cascadia Code", Consolas, monospace;
+    background: var(--code-bg);
+    padding: 0.1em 0.35em;
+    border-radius: 4px;
+    overflow-wrap: anywhere;
+  }
+  strong { font-weight: 600; }
+
+  /* ---------- layout ---------- */
+  .layout {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 48px;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 40px 32px 80px;
+  }
+  nav.toc {
+    position: sticky;
+    top: 24px;
+    align-self: start;
+    max-height: calc(100vh - 48px);
+    overflow-y: auto;
+    font-size: 13.5px;
+  }
+  .toc-title {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 10px 10px;
+  }
+  nav.toc ol { list-style: none; margin: 0; padding: 0; counter-reset: toc; }
+  nav.toc li { counter-increment: toc; }
+  nav.toc a {
+    display: block;
+    padding: 5px 10px;
+    border-radius: 6px;
+    color: var(--ink-2);
+  }
+  nav.toc a::before {
+    content: counter(toc) ".";
+    display: inline-block;
+    width: 24px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  nav.toc a:hover { background: var(--accent-wash); text-decoration: none; color: var(--ink); }
+  nav.toc a.active { background: var(--accent-wash); color: var(--ink); font-weight: 600; }
+
+  main { min-width: 0; max-width: 900px; }
+
+  /* ---------- header ---------- */
+  header.top { margin-bottom: 32px; }
+  .eyebrow {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 8px;
+  }
+  h1 {
+    font-size: 30px;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    margin: 0 0 12px;
+    font-weight: 650;
+    text-wrap: balance;
+  }
+  .meta { color: var(--ink-2); font-size: 14px; margin: 0; }
+  .meta span + span::before { content: "·"; margin: 0 8px; color: var(--muted); }
+  .theme-btn {
+    float: right;
+    margin-left: 16px;
+    font: inherit;
+    font-size: 13px;
+    color: var(--ink-2);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 12px;
+    cursor: pointer;
+  }
+  .theme-btn:hover { color: var(--ink); }
+
+  .callout {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--series-1);
+    border-radius: 8px;
+    padding: 14px 18px;
+    margin: 20px 0;
+  }
+  .callout p { margin: 0; }
+  .callout p + p { margin-top: 6px; }
+
+  /* ---------- stat tiles ---------- */
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin: 24px 0 8px;
+  }
+  .tile {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 16px;
+  }
+  .tile .label { font-size: 13px; color: var(--ink-2); margin: 0 0 4px; }
+  .tile .value { font-size: 24px; font-weight: 600; line-height: 1.2; margin: 0; }
+  .tile .sub { font-size: 12.5px; color: var(--muted); margin: 4px 0 0; }
+
+  /* ---------- sections ---------- */
+  section { padding-top: 12px; margin-top: 36px; border-top: 1px solid var(--grid); }
+  section:first-of-type { border-top: 0; margin-top: 0; }
+  h2 {
+    font-size: 21px;
+    line-height: 1.3;
+    margin: 12px 0 14px;
+    font-weight: 650;
+  }
+  h2 .num { color: var(--muted); font-weight: 500; margin-right: 8px; font-variant-numeric: tabular-nums; }
+  h3 { font-size: 16px; margin: 26px 0 10px; font-weight: 620; }
+  p { margin: 0 0 12px; }
+  ul, ol { margin: 0 0 12px; padding-left: 22px; }
+  li { margin: 4px 0; }
+  li > ul { margin: 4px 0; }
+
+  /* ---------- tables ---------- */
+  .table-wrap {
+    overflow-x: auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin: 14px 0 18px;
+  }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  th, td { text-align: left; padding: 9px 12px; vertical-align: top; }
+  thead th {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-2);
+    border-bottom: 1px solid var(--axis);
+    white-space: nowrap;
+    background: var(--surface);
+  }
+  tbody tr + tr td, tbody tr + tr th { border-top: 1px solid var(--grid); }
+  tbody th { font-weight: 600; white-space: nowrap; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  table.compact th, table.compact td { padding-left: 7px; padding-right: 7px; }
+  table.compact th:first-child, table.compact td:first-child { padding-left: 12px; }
+  table.compact th:last-child, table.compact td:last-child { padding-right: 12px; }
+  tr.hi td, tr.hi th { background: var(--row-hi); }
+  .note-inline { color: var(--muted); font-size: 12px; }
+  .flag { font-weight: 600; }
+  .flag::after { content: " ▲"; font-size: 10px; color: var(--ink-2); }
+
+  /* ---------- charts ---------- */
+  .charts { display: grid; grid-template-columns: 1fr; gap: 16px; margin: 18px 0; }
+  figure.chart {
+    margin: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px 10px;
+  }
+  figure.chart h4 { margin: 0; font-size: 14.5px; font-weight: 620; }
+  figure.chart .chart-sub { margin: 2px 0 10px; font-size: 13px; color: var(--ink-2); }
+  .chart-box { position: relative; width: 100%; }
+  .chart-box svg { display: block; width: 100%; overflow: visible; }
+  figure.chart figcaption { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+  svg text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .ax-label { fill: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+  .row-label { fill: var(--ink-2); font-size: 13px; }
+  .val-label { fill: var(--ink); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .ref-label { fill: var(--ink-2); font-size: 11.5px; }
+  .gridline { stroke: var(--grid); stroke-width: 1; }
+  .baseline { stroke: var(--axis); stroke-width: 1; }
+  .refline { stroke: var(--ink-2); stroke-width: 1.5; }
+  .dot { fill: var(--series-1); stroke: var(--surface); stroke-width: 2; }
+  .bar { fill: var(--series-1); }
+  .hit { fill: transparent; cursor: default; outline: none; }
+  .hit:focus-visible { stroke: var(--series-1); stroke-width: 1.5; }
+  .row-hover { fill: var(--row-hi); opacity: 0; }
+  .row-hover.on { opacity: 1; }
+  .tooltip {
+    position: absolute;
+    pointer-events: none;
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+    padding: 8px 11px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 80ms;
+    z-index: 5;
+  }
+  .tooltip.on { opacity: 1; }
+  .tooltip .tt-title { font-weight: 600; margin-bottom: 2px; }
+  .tooltip .tt-row { display: flex; justify-content: space-between; gap: 16px; color: var(--ink-2); }
+  .tooltip .tt-row b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+  /* ---------- issues ---------- */
+  ol.issues { padding-left: 0; list-style: none; counter-reset: iss; }
+  ol.issues > li {
+    counter-increment: iss;
+    position: relative;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 16px 12px 52px;
+    margin: 10px 0;
+  }
+  ol.issues > li::before {
+    content: counter(iss);
+    position: absolute;
+    left: 16px;
+    top: 12px;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--code-bg);
+    color: var(--ink-2);
+    font-size: 12.5px;
+    font-weight: 600;
+    display: grid;
+    place-items: center;
+  }
+  .tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 0 8px;
+    margin-right: 6px;
+    vertical-align: 1px;
+  }
+
+  dl.glossary { display: grid; grid-template-columns: max-content 1fr; gap: 8px 20px; margin: 0; }
+  dl.glossary dt { font-weight: 600; }
+  dl.glossary dd { margin: 0; color: var(--ink-2); }
+
+  .log-entry { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 18px; }
+  .log-entry h3 { margin-top: 0; }
+
+  footer { margin-top: 48px; color: var(--muted); font-size: 13px; }
+
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 24px 18px 60px; }
+    nav.toc { position: static; max-height: none; border: 1px solid var(--border); background: var(--surface); border-radius: 10px; padding: 12px 8px; }
+    nav.toc ol { columns: 2; column-gap: 8px; }
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    dl.glossary { grid-template-columns: 1fr; gap: 2px 0; }
+    dl.glossary dd { margin-bottom: 10px; }
+  }
+  @media print {
+    nav.toc, .theme-btn { display: none; }
+    .layout { display: block; padding: 0; }
+    body { background: #fff; }
+    section, .table-wrap, figure.chart, ol.issues > li { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<nav class="toc" aria-label="Contents">
+  <p class="toc-title">Contents</p>
+  <ol>
+    <li><a href="#overview">Overview</a></li>
+    <li><a href="#roadmap">Goal &amp; roadmap</a></li>
+    <li><a href="#where">Where things run</a></li>
+    <li><a href="#repo">Repository map</a></li>
+    <li><a href="#pipeline">Data pipeline</a></li>
+    <li><a href="#dataset">Dataset facts</a></li>
+    <li><a href="#models">Models</a></li>
+    <li><a href="#results">Results</a></li>
+    <li><a href="#paper">Paper status</a></li>
+    <li><a href="#issues">Known issues</a></li>
+    <li><a href="#notebook">Notebook cells</a></li>
+    <li><a href="#next">Next steps</a></li>
+    <li><a href="#glossary">Glossary</a></li>
+    <li><a href="#log">Session log</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="top">
+  <button class="theme-btn" id="themeBtn" type="button" aria-label="Switch light or dark theme">Theme</button>
+  <p class="eyebrow">Project context · Path 3</p>
+  <h1>DNA Cancer-Mutation Classification Benchmark</h1>
+  <p class="meta"><span>Last updated 2026-11-23</span><span>Companion to <code>PROJECT_CONTEXT.md</code></span></p>
+
+  <div class="callout">
+    <p><strong>Read this first.</strong> This page explains the whole project from scratch, for the project owner and for any AI assistant picking up the work. It covers what the project is, how the data was built, which models were trained, the results, the paper's status, known problems and next steps.</p>
+    <p><strong>Source of truth for numbers:</strong> the JSON files in <code>reports/</code>. If this page and a JSON file disagree, trust the JSON and fix this page.</p>
+  </div>
+  <div class="callout">
+    <p><strong>Warning (2026-12-15):</strong> the test set has a genomic-region shortcut: coding-region annotation alone (AUROC 0.9687) beats every model. See <a href="#issues">Known issues</a> before using any result.</p>
+  </div>
+
+  <div class="tiles">
+    <div class="tile"><p class="label">Best test AUC</p><p class="value">0.9683</p><p class="sub">HyenaDNA</p></div>
+    <div class="tile"><p class="label">Models benchmarked</p><p class="value">6</p><p class="sub">all ~3.5M parameters</p></div>
+    <div class="tile"><p class="label">Cancer mutation windows</p><p class="value">144,745</p><p class="sub">TCGA-BRCA + TCGA-GBM</p></div>
+    <div class="tile"><p class="label">Test windows</p><p class="value">15,803</p><p class="sub">chr19 + chr22, balanced</p></div>
+  </div>
+</header>
+
+<!-- 1 -->
+<section id="overview">
+  <h2><span class="num">1</span>The project in one paragraph</h2>
+  <p>We train small (~3.5M parameter) deep-learning models to read a <strong>512 bp DNA window</strong> and predict whether a <strong>cancer somatic mutation</strong> sits at its centre (label 1) or the window is a <strong>matched normal region</strong> of the genome (label 0). Mutations come from TCGA breast cancer (BRCA) and glioblastoma (GBM).</p>
+  <p>The main contribution is <strong>methodological</strong>. Naive negatives (random genome windows) and random train/test splits let models "cheat" on GC content and chromosome identity. We fix this with <strong>GC- and chromosome-matched negatives</strong> and <strong>chromosome-disjoint splits</strong>, then benchmark six architectures fairly. Under this protocol, <strong>HyenaDNA wins (test AUC 0.9683)</strong>. Caduceus is second (0.9624), and the original Mamba model is only fourth (0.9479).</p>
+</section>
+
+<!-- 2 -->
+<section id="roadmap">
+  <h2><span class="num">2</span>Research goal and roadmap</h2>
+  <p>Planned in three phases:</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Phase</th><th>Name</th><th>Status</th></tr></thead>
+    <tbody>
+      <tr class="hi"><th>Path 3</th><td>DNA-sequence models (this repo): Mamba and baselines on raw DNA windows</td><td><strong>Nearly done.</strong> All six models trained; paper being written</td></tr>
+      <tr><th>Path 1</th><td>Reproduce <strong>EMOGI</strong>: a GCN on a protein–protein interaction network + multi-omics features (Nature Machine Intelligence 2021, <a href="https://github.com/schulter/EMOGI">github.com/schulter/EMOGI</a>). Start with <code>toy_example.h5</code></td><td>Not started</td></tr>
+      <tr><th>Path 2</th><td><strong>Graph-Mamba hybrid</strong>: replace EMOGI's GCN node update with a Mamba scan over ordered neighbours (related work: Graph-Mamba 2024, STAMamba 2024)</td><td>Not started (novel research)</td></tr>
+    </tbody>
+  </table></div>
+  <p>The paper from Path 3 targets <strong>Briefings in Bioinformatics</strong>.</p>
+</section>
+
+<!-- 3 -->
+<section id="where">
+  <h2><span class="num">3</span>Where things live and run</h2>
+  <ul>
+    <li><strong>Local machine (Windows):</strong> this folder. Used for editing code, git and reading results.</li>
+    <li><strong>Training:</strong> Google Colab on a single <strong>NVIDIA A100-SXM4-40GB</strong>, driven by <code>train.ipynb</code>.</li>
+    <li><strong>Google Drive root used by Colab:</strong> <code>/content/drive/MyDrive/Mamba-DNA-1/</code>. It holds <code>checkpoints_*/</code>, <code>reports/</code> and the dataset. Colab clones or pulls this repo from GitHub (notebook Cell 3b).</li>
+    <li><strong>GitHub remote:</strong> <code>origin</code> → <code>mhmdnojim/mamba_brain_tumor_transformer_paper2_DNA</code>.</li>
+    <li><strong>Base code:</strong> this repo is a fork of the <strong>official Mamba repo</strong> (<code>state-spaces/mamba</code>, authors Tri Dao and Albert Gu). Upstream folders <code>mamba_ssm/</code>, <code>csrc/</code>, <code>benchmarks/</code>, <code>evals/</code>, <code>tests/</code>, <code>rocm_patch/</code>, <code>assets/</code>, <code>setup.py</code> and <code>README.md</code> are the library. Our project files sit on top (Section 4).</li>
+  </ul>
+</section>
+
+<!-- 4 -->
+<section id="repo">
+  <h2><span class="num">4</span>Repository map (our files only)</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Path</th><th>What it is</th></tr></thead>
+    <tbody>
+      <tr><td><code>01_download_mafs.py</code> … <code>06_diagnostics.py</code></td><td>Data pipeline, stages 1–6 (Section 5)</td></tr>
+      <tr><td><code>dataset.py</code></td><td>Older all-in-one TCGA → Ensembl → CSV downloader (demo/early version; the numbered scripts replaced it)</td></tr>
+      <tr><td><code>train.py</code></td><td><strong>Mamba</strong> training script: <code>DNATokenizer</code>, <code>CancerGeneDataset</code>, <code>MambaCancerClassifier</code>, train/eval loop</td></tr>
+      <tr><td><code>basset/train_basset.py</code>, <code>setup_basset.py</code></td><td>Basset CNN baseline (variants <code>small</code> / <code>full</code>)</td></tr>
+      <tr><td><code>hyena-dna/train_hyena.py</code>, <code>setup_hyena.py</code></td><td>HyenaDNA baseline (from scratch)</td></tr>
+      <tr><td><code>caduceus/train_caduceus.py</code>, <code>setup_caduceus.py</code></td><td>Caduceus-PS baseline</td></tr>
+      <tr><td><code>hybrid/train_hybrid.py</code>, <code>setup_hybrid.py</code></td><td>Mamba + one attention layer baseline</td></tr>
+      <tr><td><code>train.ipynb</code></td><td><strong>Main Colab notebook</strong> that runs everything (cell map in Section 11)</td></tr>
+      <tr><td><code>train.html</code></td><td>HTML export of the notebook</td></tr>
+      <tr><td><code>GRCh38_no_alt.fna</code> (+ <code>.fai</code>)</td><td>Human reference genome (3.1 GB, untracked). Used by stage 4c</td></tr>
+      <tr><td><code>mafs/</code>, <code>variants/</code>, <code>sequences/</code></td><td>Raw MAFs, extracted variant TSVs, 512 bp window JSONL files</td></tr>
+      <tr><td><code>dataset/cancer_genes_matched_with_chrom.csv</code></td><td>Final matched dataset</td></tr>
+      <tr><td><code>dataset/splits/{train,val,test,test_unbalanced}.csv</code></td><td>Chromosome-disjoint splits. Columns: <code>sequence,label,chrom</code></td></tr>
+      <tr><td><code>diagnostics/</code></td><td>Bias diagnostics (GC, chromosome, dinucleotide stats, figures, <code>summary.md</code>)</td></tr>
+      <tr><td><code>reports/</code></td><td>Results JSONs, training logs, curves, figures, <strong>paper draft</strong> <code>mamba_dna_paper_v3.md</code></td></tr>
+      <tr><td><code>checkpoints_*/</code></td><td>Local copies of checkpoints (<code>best_val.pt</code>, <code>final.pt</code>)</td></tr>
+      <tr><td><code>Untitled0.ipynb</code>, <code>Untitled1.ipynb</code>, <code>=1.4.0</code>, <code>1.4.0</code>, <code>project_file_list.csv</code>, <code>site-packages/</code></td><td>Scratch or accidental files. <code>=1.4.0</code> is pip output from an unquoted <code>pip install pkg&gt;=1.4.0</code>. Not part of the pipeline</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 5 -->
+<section id="pipeline">
+  <h2><span class="num">5</span>Data pipeline (run in order)</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Stage</th><th>Script</th><th>What it does</th><th>Output</th></tr></thead>
+    <tbody>
+      <tr><th>1</th><td><code>01_download_mafs.py</code></td><td>Downloads masked somatic mutation MAFs from the GDC API (workflow "Aliquot Ensemble Somatic Variant Merging and Masking") for TCGA-GBM and TCGA-BRCA. Batches downloads to avoid HTTP 500 errors</td><td><code>mafs/{project}/*.maf.gz</code></td></tr>
+      <tr><th>2</th><td><code>02_extract_coords.py</code></td><td>Parses MAFs (1-based, GRCh38, <code>chr</code> prefix) into variant coordinates</td><td><code>variants/*.tsv.gz</code></td></tr>
+      <tr><th>3</th><td><code>03_fetch_windows.py</code></td><td>Fetches a 512 bp window per variant from the Ensembl REST API: <code>start−255 … start+256</code>, so the reference base sits at index 255. Paced at ~13 requests/s; resumable</td><td><code>sequences/TCGA-{BRCA,GBM}_windows.jsonl.gz</code> (label 1)</td></tr>
+      <tr><th>4</th><td><code>04_generate_negatives.py</code></td><td><em>Old/naive:</em> random genome windows (±512 bp away from any variant)</td><td><code>sequences/normals_windows.jsonl.gz</code></td></tr>
+      <tr><th>4b</th><td><code>04b_select_gcmatched_negatives.py</code></td><td><em>Superseded:</em> subsamples both classes per GC bin (loses data)</td><td>—</td></tr>
+      <tr class="hi"><th>4c</th><td><code>04c_generate_negatives_matched.py</code></td><td><strong>Used for the paper.</strong> <code>bedtools shuffle</code> on the local FASTA ("Path B"): same chromosome, |GC<sub>neg</sub> − GC<sub>pos</sub>| ≤ <strong>0.03</strong>, ≥ 512 bp from any TCGA variant, oversample ×50, up to 500 tries per positive. (Path C would also match exon/intron/intergenic with GENCODE; not used)</td><td><code>sequences/normals_windows_matched.jsonl.gz</code></td></tr>
+      <tr><th>5</th><td><code>05_build_csv.py</code></td><td>Merges positives and negatives into one CSV</td><td><code>dataset/cancer_genes_matched*.csv</code></td></tr>
+      <tr><th>6</th><td><code>06_diagnostics.py</code></td><td>Measures GC, chromosome, dinucleotide (and optional region/repeat) differences between classes</td><td><code>diagnostics/</code></td></tr>
+      <tr><th>split</th><td>notebook Cell 5f</td><td>Chromosome-disjoint split plus chr19 test balancing</td><td><code>dataset/splits/*.csv</code></td></tr>
+    </tbody>
+  </table></div>
+  <p>Many recent commits fix robustness problems in these scripts: corrupt or truncated gzip files after Colab crashes, gzip <code>'at'</code> vs <code>'wt'</code> mode, and pyfaidx returning <code>str</code>. The pipeline is now resumable at every stage.</p>
+</section>
+
+<!-- 6 -->
+<section id="dataset">
+  <h2><span class="num">6</span>Dataset facts (locked)</h2>
+  <ul>
+    <li><strong>Positives:</strong> 144,745 windows (BRCA 89,568 + GBM 55,177).</li>
+    <li><strong>Matched negatives:</strong> 139,260 (<strong>96.2% coverage</strong>). The 5,485 unmatched positives are mostly GC-extreme regions of chr19.</li>
+  </ul>
+
+  <h3>Chromosome-disjoint splits</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Split</th><th>Chromosomes</th><th class="num">Windows</th><th class="num">Cancer</th><th class="num">Normal</th></tr></thead>
+    <tbody>
+      <tr><th>Train</th><td>all others + X, Y</td><td class="num">251,347</td><td class="num">126,576</td><td class="num">124,771</td></tr>
+      <tr><th>Validation</th><td>chr8 + chr21</td><td class="num">13,258</td><td class="num">6,670</td><td class="num">6,588</td></tr>
+      <tr class="hi"><th>Test</th><td>chr19 + chr22</td><td class="num">15,803</td><td class="num">7,902</td><td class="num">7,901</td></tr>
+    </tbody>
+  </table></div>
+  <p>Before balancing, the test set had 19,400 windows (<code>test_unbalanced.csv</code>). chr19 cancer windows were subsampled to 5,552 per class.</p>
+  <p><strong>Why chr19 and chr22 for test:</strong> chr19 is the most GC-rich and hardest-to-match chromosome, so it is a tough check. chr22 matched almost perfectly, so it is the control. Similar AUC on both means the model is not using chromosome identity.</p>
+
+  <h3>Bias diagnostics before and after matching</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Statistic</th><th class="num">Random negatives</th><th class="num">Matched negatives</th></tr></thead>
+    <tbody>
+      <tr><td>GC mean difference</td><td class="num">+0.0916 <span class="note-inline">(47.89% vs 38.73%)</span></td><td class="num"><strong>+0.0061</strong></td></tr>
+      <tr><td>GC KS statistic D</td><td class="num">0.321</td><td class="num">&lt; 0.05</td></tr>
+      <tr><td>Chromosome χ² (df 23)</td><td class="num">11,782.5</td><td class="num">823.9 <span class="note-inline">(chr19 +2.33%)</span></td></tr>
+      <tr><td>CpG ratio (cancer/normal)</td><td class="num">1.45×</td><td class="num"><strong>1.28×</strong> <span class="note-inline">kept on purpose</span></td></tr>
+    </tbody>
+  </table></div>
+  <p>CpG enrichment is <strong>real biology</strong>: C→T mutations at methylated CpG sites are a known cancer mutational signature. So we deliberately did <strong>not</strong> match on CpG. The model is allowed to learn it.</p>
+  <div class="callout">
+    <p><strong>Naive baseline (context only):</strong> the same Mamba with random negatives and a random split scored <strong>test AUC 0.980</strong>. That is about 3.2 points higher than under the honest protocol (0.948), which shows how much the shortcuts inflate scores.</p>
+  </div>
+</section>
+
+<!-- 7 -->
+<section id="models">
+  <h2><span class="num">7</span>Models</h2>
+  <p>All models get the same splits and task, use mean-pooled features and a 2-class linear head, and have ~3.5M parameters. All use AdamW (β 0.9/0.95), cosine LR with 500 warmup steps, FP16 mixed precision and gradient clip 1.0. Validation runs every 1,000 steps. <strong>The test result always comes from the best-validation-AUC checkpoint</strong>, not the final step.</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Model</th><th class="num">Params</th><th>Architecture</th><th>Input</th><th class="num">Batch × accum</th><th class="num">LR</th><th class="num">Weight decay</th><th class="num">Max steps</th></tr></thead>
+    <tbody>
+      <tr><th>Mamba-1</th><td class="num">3.51M</td><td>8 Mamba layers, d_model 256 (MixerModel) → mean pool → LayerNorm → Linear. <strong>Causal (left-to-right)</strong></td><td>char tokens, vocab 7</td><td class="num">16 × 2</td><td class="num">1e-4</td><td class="num">0.01</td><td class="num">50k</td></tr>
+      <tr><th>Basset-small</th><td class="num">3.49M</td><td>3 conv blocks (k 19/11/7, filters 200/200/200, BN, maxpool 3/4/4) + FC 1100/500, dropout 0.3</td><td>one-hot 4×512</td><td class="num">64 × 1</td><td class="num">2e-3</td><td class="num">1e-5</td><td class="num">25k</td></tr>
+      <tr><th>Basset-full</th><td class="num">3.97M</td><td>Same, filters 300/200/200, FC 1000/1000 (original Kelley et al. 2016)</td><td>one-hot</td><td class="num">64 × 1</td><td class="num">2e-3</td><td class="num">1e-5</td><td class="num">25k</td></tr>
+      <tr><th>HyenaDNA</th><td class="num">3.45M</td><td>4 pre-norm Hyena blocks (implicit long convolutions, order 2, filter MLP 128, MLP ratio 4), d_model 256, <strong>from scratch</strong> (no pretraining)</td><td>char tokens</td><td class="num">32 × 1</td><td class="num">2e-4</td><td class="num">0.1</td><td class="num">30k</td></tr>
+      <tr><th>Caduceus-PS</th><td class="num">3.62M</td><td>6 BiMamba layers, d_model 288, <strong>bidirectional + reverse-complement equivariant</strong> (parameter sharing)</td><td>Caduceus tokenizer, vocab 12</td><td class="num">16 × 2</td><td class="num">1e-4</td><td class="num">0.1</td><td class="num">40k</td></tr>
+      <tr><th>Hybrid</th><td class="num">3.77M</td><td>Mamba baseline + <strong>one 8-head self-attention layer</strong> in the middle (8 Mamba + 1 attention = 9 layers, pre-LN residual). A one-variable change from Mamba</td><td>char tokens</td><td class="num">16 × 2</td><td class="num">1e-4</td><td class="num">0.01</td><td class="num">50k</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- 8 -->
+<section id="results">
+  <h2><span class="num">8</span>Results</h2>
+  <p>Test set = chr19 + chr22, n = 15,803, balanced 50/50. Hover or tab through the charts for exact values; the full numbers are in the table below them.</p>
+
+  <div class="charts">
+    <figure class="chart">
+      <h4>Test AUC by model</h4>
+      <p class="chart-sub">Higher is better. The axis starts at 0.940 to separate close values.</p>
+      <div class="chart-box" id="chartAuc"></div>
+    </figure>
+    <figure class="chart">
+      <h4>chr19 vs chr22 AUC gap by model</h4>
+      <p class="chart-sub">Lower means less chromosome shortcut. The line marks the paper's current claim that every gap is below 0.01.</p>
+      <div class="chart-box" id="chartGap"></div>
+    </figure>
+  </div>
+
+  <div class="table-wrap"><table class="compact">
+    <thead><tr>
+      <th class="num">#</th><th>Model</th><th class="num">Params</th><th class="num">Test AUC</th><th class="num">Acc</th><th class="num">F1</th><th class="num">Prec</th><th class="num">Rec</th><th class="num">chr19</th><th class="num">chr22</th><th class="num">Gap</th><th class="num">Best val @ step</th>
+    </tr></thead>
+    <tbody>
+      <tr class="hi"><td class="num">1</td><th>HyenaDNA</th><td class="num">3.45M</td><td class="num"><strong>0.9683</strong></td><td class="num">0.9208</td><td class="num">0.9224</td><td class="num">0.9042</td><td class="num">0.9414</td><td class="num">0.9659</td><td class="num">0.9741</td><td class="num">0.0082</td><td class="num">0.9830 @ 24k/30k</td></tr>
+      <tr><td class="num">2</td><th>Caduceus-PS</th><td class="num">3.62M</td><td class="num">0.9624</td><td class="num">0.9020</td><td class="num">0.9000</td><td class="num">0.9183</td><td class="num">0.8824</td><td class="num">0.9600</td><td class="num">0.9684</td><td class="num">0.0084</td><td class="num">0.9767 @ 22k/40k</td></tr>
+      <tr><td class="num">3</td><th>Hybrid (Mamba+Attn)</th><td class="num">3.77M</td><td class="num">0.9545</td><td class="num">0.8934</td><td class="num">0.8932</td><td class="num">0.8948</td><td class="num">0.8915</td><td class="num">0.9509</td><td class="num">0.9630</td><td class="num"><span class="flag">0.0121</span></td><td class="num">0.9690 @ 33k/50k</td></tr>
+      <tr><td class="num">4</td><th>Mamba-1</th><td class="num">3.51M</td><td class="num">0.9479</td><td class="num">0.8651</td><td class="num">0.8565</td><td class="num">0.9147</td><td class="num">0.8052</td><td class="num">0.9449</td><td class="num">0.9546</td><td class="num">0.0097</td><td class="num">0.9647 @ 40k/50k</td></tr>
+      <tr><td class="num">5</td><th>Basset-small</th><td class="num">3.49M</td><td class="num">0.9446</td><td class="num">0.8735</td><td class="num">0.8784</td><td class="num">0.8457</td><td class="num">0.9137</td><td class="num">0.9426</td><td class="num">0.9492</td><td class="num">0.0066</td><td class="num">0.9525 @ 13k/25k</td></tr>
+      <tr><td class="num">6</td><th>Basset-full</th><td class="num">3.97M</td><td class="num">0.9427</td><td class="num">0.8732</td><td class="num">0.8745</td><td class="num">0.8658</td><td class="num">0.8833</td><td class="num">0.9417</td><td class="num">0.9450</td><td class="num">0.0033</td><td class="num">0.9556 @ 10k/25k</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note-inline">▲ Above the 0.01 line claimed in the paper draft. Result files: <code>reports/hyena_results.json</code>, <code>caduceus_results.json</code>, <code>hybrid_results.json</code>, <code>mamba_matched_results.json</code>, <code>basset_results.json</code> (full). The Basset-small numbers come from the notebook run (<code>basset_small_results.json</code> on Drive).</p>
+
+  <h3>Key differences in test AUC</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Comparison</th><th class="num">Δ AUC</th><th>Reading</th></tr></thead>
+    <tbody>
+      <tr><td>HyenaDNA − Caduceus</td><td class="num">+0.0059</td><td>Winner margin; single seed, so borderline</td></tr>
+      <tr><td>HyenaDNA − Mamba</td><td class="num">+0.0204</td><td>Large; the main finding</td></tr>
+      <tr><td>Caduceus − Mamba</td><td class="num">+0.0145</td><td>Making Mamba bidirectional and reverse-complement-aware helps a lot</td></tr>
+      <tr><td>Hybrid − Mamba</td><td class="num">+0.0066</td><td>One attention layer helps a little</td></tr>
+      <tr><td>Mamba − Basset-small</td><td class="num">+0.0033</td><td>Small</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>What the results mean</h3>
+  <ol>
+    <li><strong>The protocol works for every architecture.</strong> Five of six models have a chr19/chr22 gap below 0.01. Hybrid (0.0121) is the exception, so the claim "gap &lt; 0.01 for <em>all</em> models" needs rewording (Section 10).</li>
+    <li><strong>Long-context, non-causal models win.</strong> HyenaDNA (global implicit convolution) and Caduceus (bidirectional Mamba) beat causal Mamba and CNNs. Hypothesis for the Discussion: the mutation sits at the window centre, so seeing context on both sides matters. Causal Mamba only sees the left side at each position, and both fixes (bidirectionality in Caduceus, global attention in Hybrid) raise its AUC. This is not yet tested by an ablation.</li>
+    <li><strong>Overfitting differs by architecture.</strong> The CNNs overfit early (best at 40–52% of training). Mamba overfits moderately. HyenaDNA has the smallest train/val loss gap at convergence (0.03, vs Mamba 0.31, Basset-small 0.39, Basset-full 0.57).</li>
+    <li><strong>Bigger CNN ≠ better.</strong> Basset-full has 14% more parameters than Basset-small but a slightly lower AUC.</li>
+  </ol>
+</section>
+
+<!-- 9 -->
+<section id="paper">
+  <h2><span class="num">9</span>Paper status</h2>
+  <ul>
+    <li><strong>Draft:</strong> <code>reports/mamba_dna_paper_v3.md</code>. Methods (2.1–2.5) and Results 3.1–3.4 are written for four models; the Discussion is a skeleton.</li>
+    <li><strong>Target journal:</strong> Briefings in Bioinformatics.</li>
+  </ul>
+
+  <h3>Framing history</h3>
+  <ul>
+    <li><em>Frame A</em>: "Mamba is superior". <strong>Abandoned</strong> once HyenaDNA beat Mamba by 2 points.</li>
+    <li><strong>Frame B</strong> (current): "Rigorous benchmark of long-context DNA architectures for cancer somatic-mutation classification". The matched-negative plus chromosome-disjoint protocol is the core contribution.</li>
+    <li>Ideas for the Discussion: <em>Frame C</em> (why does Hyena win?) and <em>Frame D</em> (training efficiency: HyenaDNA hit AUC 0.96 by about step 12k, Mamba needed about 40k).</li>
+  </ul>
+
+  <h3>Caduceus decision rule (written before the result) and its outcome</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>If Caduceus is…</th><th>Then the headline is…</th></tr></thead>
+    <tbody>
+      <tr><td>above HyenaDNA</td><td>"Long context wins, but the specific architecture matters"</td></tr>
+      <tr><td>within 0.005 of HyenaDNA</td><td>"Long-context architectures converge"</td></tr>
+      <tr class="hi"><td><strong>more than 0.005 below HyenaDNA</strong></td><td><strong>"HyenaDNA is the clear winner"</strong>: this branch applies (actual gap 0.0059)</td></tr>
+    </tbody>
+  </table></div>
+  <div class="callout">
+    <p>The gap clears the threshold by only 0.0009, and every model was trained once. Run multiple seeds before stating "clear winner" strongly.</p>
+  </div>
+
+  <h3>Still to do in the paper</h3>
+  <ul>
+    <li>Add Caduceus and Hybrid to every table and figure.</li>
+    <li>Section 3.5 (more architectures; DNABERT-2 still planned) and Section 3.6 ablations.</li>
+    <li>Full Discussion, Conclusion, and Abstract (last).</li>
+    <li>Resolve <code>[CITE: ...]</code> placeholders (the list is at the end of the draft).</li>
+  </ul>
+  <p><strong>Planned ablations:</strong> sequence-shuffle negative control, GC-only logistic-regression lower bound, per-cancer-type split, window-size sweep.</p>
+  <p><strong>Reviewer risks listed in the draft:</strong> single seed (≥ 3 seeds recommended); single dataset (add TCGA-LUAD or COAD); no pretrained HyenaDNA comparison (finetune the released 1k-context checkpoint as a supplement).</p>
+  <p><strong>Planned figures:</strong> (1) validation AUC curves; (2) train vs val loss; (3) per-chromosome ROC grid; (4) test AUC bars with bootstrap 95% CIs. Notebook cells 15a–15d already make comparison tables and charts.</p>
+</section>
+
+<!-- 10 -->
+<section id="issues">
+  <h2><span class="num">10</span>Known issues and loose ends</h2>
+  <p>As of 2026-11-23.</p>
+  <ol class="issues">
+    <li><span class="tag">Paper</span><strong>Paper draft is out of date.</strong> It still says "Caduceus pending" and has only four models.</li>
+    <li><span class="tag">Paper</span><strong>The "all gaps &lt; 0.01" claim fails for Hybrid</strong> (gap 0.0121). Reword it, for example as "≤ 0.012 across all six architectures; &lt; 0.01 for five of six".</li>
+    <li><span class="tag">Logs</span><strong>Hybrid training log is incomplete.</strong> <code>reports/hybrid_training.log</code> stops at step 25,900 (best val 0.8944). The JSON says best val 0.9690 at step 33,000. The local checkpoint <code>checkpoints_hybrid/best_val_step33000_auc0.9690.pt</code> matches the JSON, so the run did reach 33k; the local log probably covers only part of it (a session that was resumed). Get the full log from Drive before reporting Hybrid training curves.</li>
+    <li><span class="tag">Paper</span><strong>Small HyenaDNA metric mismatch.</strong> Paper Table 3 says Acc 0.9213 / F1 0.9220 / Prec 0.9039 / Rec 0.9410. The JSON says 0.9208 / 0.9224 / 0.9042 / 0.9414. Use the JSON.</li>
+    <li><span class="tag">Stats</span><strong>Single seed for every model.</strong> The HyenaDNA vs Caduceus gap (0.0059) is small enough to be seed noise.</li>
+    <li><span class="tag">Git</span><strong>Git hygiene.</strong>
+      <ul>
+        <li><code>.claude/settings.local.json</code> is staged. <strong>Do not commit it</strong>; unstage it with <code>git restore --staged .claude/settings.local.json</code>.</li>
+        <li><code>sequences/*.jsonl.gz</code> (about 48 MB) are staged. Decide whether data belongs in git (consider Git LFS or Drive only).</li>
+        <li><code>mamba_ssm/modules/mamba3.py</code> shows as modified, but only its line endings changed. Safe to discard with <code>git checkout -- mamba_ssm/modules/mamba3.py</code>.</li>
+        <li>Stray files: <code>=1.4.0</code>, <code>1.4.0</code>, <code>Untitled*.ipynb</code>.</li>
+      </ul>
+    </li>
+    <li><span class="tag">Paper</span><strong>Paper describes the data too narrowly.</strong> Section 2.1 says windows were built "for each somatic single-nucleotide variant". The variant tables also hold 5,355 deletions, 2,003 insertions and 4 ONPs (about 5%). Reword to "SNVs and small indels" or filter to SNPs. Also state that each window holds the <strong>reference</strong> base at index 255, not the tumour base (verified for all 53,164 GBM SNPs). The task is recognising the sequence context of mutation sites, not detecting mutated DNA.</li>
+    <li><span class="tag">Critical</span><strong>Genomic-region shortcut (found 2026-12-15).</strong> In the test set, 97.44% of positives but only 3.71% of negatives have their centre in protein-coding sequence (CDS). That flag alone gives AUROC 0.9687, and a simple CDS/exon/gene score gives 0.9767; both beat every trained model. Cause: positives come from whole-exome sequencing, while negatives were matched only on chromosome + GC (04c Path B, not the GENCODE region-matching Path C). Basset evaluated inside CDS only drops from 0.94 to 0.66 AUROC, so it mainly learned "coding vs non-coding". The paper's claim that the protocol removes shortcuts is not supported until this is fixed. Details: <code>diagnostics/region_shortcut/RESULTS.md</code>. Next: within-CDS test for the other four models on Colab, then region-matched negatives (Path C) and retraining.</li>
+  </ol>
+</section>
+
+<!-- 11 -->
+<section id="notebook">
+  <h2><span class="num">11</span><code style="font-size:0.9em">train.ipynb</code> cell map (Colab)</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Cell</th><th>Purpose</th></tr></thead>
+    <tbody>
+      <tr><th>1–3b</th><td>Install packages, GPU check, mount Drive, clone/pull the repo</td></tr>
+      <tr><th>4</th><td>Paths (<strong>only edit <code>PIPELINE_DIR</code></strong>)</td></tr>
+      <tr><th>5</th><td>Data pipeline (stages 1–5)</td></tr>
+      <tr><th>5b / 5e</th><td>Diagnostics before / after matching</td></tr>
+      <tr><th>5c / 5d</th><td>Generate matched negatives (4c) / rebuild CSV</td></tr>
+      <tr><th>5f</th><td>Chromosome-disjoint split</td></tr>
+      <tr><th>6–8, 8b</th><td>Mamba classes, config, build; 100-step dry run</td></tr>
+      <tr><th>9, 9b, 9c</th><td>Mamba training; training curves (Mamba / all baselines)</td></tr>
+      <tr><th>10, 11</th><td>Inference; evaluation (auto-picks best checkpoint)</td></tr>
+      <tr><th>12</th><td>Logistic-regression baseline</td></tr>
+      <tr><th>12a–12c</th><td>Basset dry run, small, full</td></tr>
+      <tr><th>13a–13c</th><td>HyenaDNA setup, dry run, full training</td></tr>
+      <tr><th>14a–14c</th><td>Caduceus setup, dry run, full training</td></tr>
+      <tr><th>16a–16c</th><td>Hybrid setup, dry run, full training</td></tr>
+      <tr><th>15a–15d</th><td>Comparison table, AUC bars, per-chromosome bars, efficiency scatter</td></tr>
+      <tr><th>17a–17b</th><td>Region-shortcut evaluation (AUROC within coding DNA) and its figure</td></tr>
+      <tr><th>13 (end) / Session End</th><td>Results summary; copy results back to Drive</td></tr>
+    </tbody>
+  </table></div>
+  <p>Every new model follows the same three steps: <strong>setup → mandatory 100-step dry run → full training with auto-resume from the latest checkpoint.</strong></p>
+</section>
+
+<!-- 12 -->
+<section id="next">
+  <h2><span class="num">12</span>Recommended next steps (in priority order)</h2>
+  <ol>
+    <li>Update <code>reports/mamba_dna_paper_v3.md</code> to six models: Tables 2–4, Section 3.2 wording on chr gaps, figure captions, "locked-in numbers".</li>
+    <li>Recover the full Hybrid log from Drive (issue 3).</li>
+    <li>Run <strong>3 seeds</strong> for at least HyenaDNA, Caduceus and Mamba, and report mean ± sd. Add bootstrap 95% CIs on test AUC.</li>
+    <li>Ablations: sequence-shuffle control, GC-only logistic regression, and a <strong>bidirectional-Mamba ablation</strong> to test the "two-sided context" hypothesis.</li>
+    <li>Optional: DNABERT-2; pretrained HyenaDNA finetune; second cohort (LUAD/COAD).</li>
+    <li>Write the Discussion, Conclusion and Abstract; resolve citations.</li>
+    <li>Then move to Path 1 (EMOGI).</li>
+  </ol>
+</section>
+
+<!-- 13 -->
+<section id="glossary">
+  <h2><span class="num">13</span>Glossary (for readers starting from zero)</h2>
+  <dl class="glossary">
+    <dt>Somatic mutation</dt><dd>A DNA change in tumour cells that is not inherited. Listed in TCGA <strong>MAF</strong> (Mutation Annotation Format) files.</dd>
+    <dt>TCGA / GDC</dt><dd>The Cancer Genome Atlas and the Genomic Data Commons portal that serves its data.</dd>
+    <dt>GRCh38</dt><dd>The current human reference genome assembly.</dd>
+    <dt>Window</dt><dd>A 512 bp stretch of reference DNA centred on a mutation (positive) or a matched location (negative).</dd>
+    <dt>GC content</dt><dd>Fraction of G and C bases. Cancer mutation sites are GC-rich, so unmatched negatives let a model cheat on GC alone.</dd>
+    <dt>CpG</dt><dd>A C followed by a G. Methylated CpGs mutate C→T often in cancer; this is real biological signal.</dd>
+    <dt>Matched negatives</dt><dd>Normal windows chosen to have the same chromosome and similar GC content as each positive.</dd>
+    <dt>Chromosome-disjoint split</dt><dd>Whole chromosomes go to train, validation or test, so no nearby or similar sequences leak between sets.</dd>
+    <dt>AUC</dt><dd>Area under the ROC curve. 0.5 = random, 1.0 = perfect. The main metric.</dd>
+    <dt>Mamba</dt><dd>A selective state-space model (SSM) that scans the sequence left to right in linear time.</dd>
+    <dt>Hyena / HyenaDNA</dt><dd>Replaces attention with long implicit convolutions (filters generated by a small MLP), O(L log L).</dd>
+    <dt>Caduceus</dt><dd>A DNA model built from bidirectional Mamba with reverse-complement equivariance (treats a DNA strand and its complement consistently).</dd>
+    <dt>Basset</dt><dd>A classic 3-layer CNN for DNA sequences (Kelley et al. 2016).</dd>
+    <dt>Best-val checkpoint</dt><dd>The saved model with the highest validation AUC; used for all test numbers.</dd>
+  </dl>
+</section>
+
+<!-- 14 -->
+<section id="log">
+  <h2><span class="num">14</span>Session log</h2>
+  <div class="log-entry">
+    <h3>2026-11-23: project review with Claude Code</h3>
+    <ul>
+      <li>Confirmed full read access to the repo, reports, logs, splits and git history.</li>
+      <li>Found that <strong>Caduceus and Hybrid training are finished</strong>. Earlier notes still listed Caduceus as pending.</li>
+      <li>Worked out the Caduceus decision rule outcome: HyenaDNA wins by 0.0059, just past the 0.005 line; single seed, so borderline.</li>
+      <li>Found: paper draft out of date; Hybrid chr gap 0.0121 breaks the "&lt; 0.01" claim; Hybrid log incomplete (the checkpoint confirms the JSON); small HyenaDNA metric mismatch between paper and JSON; <code>.claude/settings.local.json</code> staged by mistake; <code>mamba3.py</code> change is line endings only.</li>
+      <li>Created <code>PROJECT_CONTEXT.md</code> and this HTML version as the single from-scratch reference.</li>
+    </ul>
+  </div>
+  <div class="log-entry" style="margin-top:12px">
+    <h3>2026-12-14: data lessons</h3>
+    <ul>
+      <li>Created <code>lessons/lesson_01-02_data_maf_coordinates.html</code>: Lesson 1 (MAF files) and Lesson 2 (mutation coordinates → 512 bp windows), built from the real project files.</li>
+      <li>New counts: 1,456 MAF files (BRCA 992, GBM 464); <strong>1,339 patients</strong> (BRCA 968, GBM 371); variant types SNP 137,383 / DEL 5,355 / INS 2,003 / ONP 4; 135,437 unique mutation positions, 7,860 seen in more than one patient.</li>
+      <li>Found issue 7 (paper says SNVs only; windows hold the reference base).</li>
+      <li>Next lesson planned: DNA tokenization.</li>
+    </ul>
+  </div>
+  <div class="log-entry" style="margin-top:12px">
+    <h3>2026-12-15 (later): evaluation tooling + notebook repair</h3>
+    <ul>
+      <li>Added <code>diagnostics/region_shortcut/make_region_flags.py</code> (writes <code>test_region_flags.csv</code>, committed so Colab needs no 51 MB GTF) and <code>eval_region_strata.py</code> (scores models, reports AUROC within region strata). Verified locally: reproduces the published Basset numbers exactly, per chromosome too.</li>
+      <li>Added <strong>Cells 17a / 17b</strong> to <code>train.ipynb</code>, after Cell 15d.</li>
+      <li><strong>Repaired 9 broken notebook cells</strong> (5c, 9, 8b, 12a, 12b, 12c, 13a, 13b, 13c): a <code>\n</code> inside a string had become a real newline, so each raised SyntaxError immediately. Broken in the working copy only, not in HEAD. All 83 code cells now parse.</li>
+      <li><strong>Blocker:</strong> <code>caduceus/train_caduceus.py</code> cannot load its own checkpoint (checkpoint uses <code>caduceus.backbone.*</code> / <code>score.weight</code>, 16-row embedding; script builds <code>backbone</code>/<code>head</code> with vocab 7). The Colab version was never committed.</li>
+    </ul>
+  </div>
+  <div class="log-entry" style="margin-top:12px">
+    <h3>2026-12-15: region-shortcut check</h3>
+    <ul>
+      <li>An external AI review claimed test positives sit in coding DNA and negatives do not. Verified independently with GENCODE v46: claim exactly correct (CDS 97.44% vs 3.71%, flag-only AUROC 0.9687).</li>
+      <li>Scored local Basset checkpoints: full-test AUROC reproduces the paper (0.9446 / 0.9427); inside CDS only it falls to 0.66 / 0.65.</li>
+      <li>Added issue 8 (critical) and <code>diagnostics/region_shortcut/</code> (scripts + RESULTS.md).</li>
+    </ul>
+  </div>
+  <p class="note-inline" style="margin-top:10px">Add a new dated entry here, and in <code>PROJECT_CONTEXT.md</code>, at the end of each work session.</p>
+</section>
+
+<footer>Numbers come from <code>reports/*.json</code>. Keep this page and <code>PROJECT_CONTEXT.md</code> in sync.</footer>
+</main>
+</div>
+
+<script>
+(function () {
+  /* ---------- theme toggle ---------- */
+  var root = document.documentElement;
+  var btn = document.getElementById('themeBtn');
+  function currentTheme() {
+    var t = root.getAttribute('data-theme');
+    if (t) return t;
+    return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  }
+  function label() { btn.textContent = currentTheme() === 'dark' ? 'Light theme' : 'Dark theme'; }
+  try { var saved = localStorage.getItem('pc-theme'); if (saved) root.setAttribute('data-theme', saved); } catch (e) {}
+  label();
+  btn.addEventListener('click', function () {
+    var next = currentTheme() === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('pc-theme', next); } catch (e) {}
+    label();
+  });
+
+  /* ---------- active TOC link ---------- */
+  var links = Array.prototype.slice.call(document.querySelectorAll('nav.toc a'));
+  var byId = {};
+  links.forEach(function (a) { byId[a.getAttribute('href').slice(1)] = a; });
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) {
+          links.forEach(function (a) { a.classList.remove('active'); });
+          var a = byId[en.target.id]; if (a) a.classList.add('active');
+        }
+      });
+    }, { rootMargin: '-10% 0px -80% 0px' });
+    document.querySelectorAll('main section').forEach(function (s) { io.observe(s); });
+  }
+
+  /* ---------- data (from reports/*.json) ---------- */
+  var models = [
+    { name: 'HyenaDNA',     params: '3.45M', auc: 0.9683, c19: 0.9659, c22: 0.9741, gap: 0.0082, best: '0.9830 @ 24k' },
+    { name: 'Caduceus-PS',  params: '3.62M', auc: 0.9624, c19: 0.9600, c22: 0.9684, gap: 0.0084, best: '0.9767 @ 22k' },
+    { name: 'Hybrid',       params: '3.77M', auc: 0.9545, c19: 0.9509, c22: 0.9630, gap: 0.0121, best: '0.9690 @ 33k' },
+    { name: 'Mamba-1',      params: '3.51M', auc: 0.9479, c19: 0.9449, c22: 0.9546, gap: 0.0097, best: '0.9647 @ 40k' },
+    { name: 'Basset-small', params: '3.49M', auc: 0.9446, c19: 0.9426, c22: 0.9492, gap: 0.0066, best: '0.9525 @ 13k' },
+    { name: 'Basset-full',  params: '3.97M', auc: 0.9427, c19: 0.9417, c22: 0.9450, gap: 0.0033, best: '0.9556 @ 10k' }
+  ];
+
+  var NS = 'http://www.w3.org/2000/svg';
+  function el(tag, attrs, text) {
+    var n = document.createElementNS(NS, tag);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function tooltipFor(box) {
+    var tt = box.querySelector('.tooltip');
+    if (!tt) { tt = document.createElement('div'); tt.className = 'tooltip'; tt.setAttribute('aria-hidden', 'true'); box.appendChild(tt); }
+    return tt;
+  }
+  function ttHtml(m) {
+    return '<div class="tt-title">' + m.name + '</div>' +
+      '<div class="tt-row">Test AUC <b>' + m.auc.toFixed(4) + '</b></div>' +
+      '<div class="tt-row">chr19 / chr22 <b>' + m.c19.toFixed(4) + ' / ' + m.c22.toFixed(4) + '</b></div>' +
+      '<div class="tt-row">Gap <b>' + m.gap.toFixed(4) + '</b></div>' +
+      '<div class="tt-row">Params <b>' + m.params + '</b></div>' +
+      '<div class="tt-row">Best val AUC <b>' + m.best + '</b></div>';
+  }
+  function showTip(box, tt, m, anchorX, anchorY) {
+    tt.innerHTML = ttHtml(m);
+    tt.classList.add('on');
+    var bw = box.clientWidth, tw = tt.offsetWidth, th = tt.offsetHeight;
+    var x = anchorX + 14; if (x + tw > bw) x = anchorX - tw - 14; if (x < 0) x = 0;
+    var y = anchorY - th / 2; if (y < -8) y = -8;
+    tt.style.left = x + 'px'; tt.style.top = y + 'px';
+  }
+  function hideTip(tt) { tt.classList.remove('on'); }
+
+  /* shared row chart scaffold */
+  function rowChart(box, opts) {
+    box.innerHTML = '';
+    var W = Math.max(box.clientWidth, 280);
+    var narrow = W < 520;
+    var left = narrow ? 96 : 118, right = narrow ? 44 : 64, top = opts.top || 8, rowH = 34, axisH = 26;
+    var n = models.length, plotW = W - left - right, H = top + n * rowH + axisH;
+    var x = function (v) { return left + (v - opts.min) / (opts.max - opts.min) * plotW; };
+    var svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, role: 'img', 'aria-label': opts.aria });
+    var gHover = el('g'), gGrid = el('g'), gMarks = el('g'), gText = el('g'), gHit = el('g');
+    svg.appendChild(gHover); svg.appendChild(gGrid); svg.appendChild(gMarks); svg.appendChild(gText); svg.appendChild(gHit);
+
+    var ticks = (plotW < 320 && opts.ticks.length > 4)
+      ? opts.ticks.filter(function (t, i) { return i % 2 === 0; })
+      : opts.ticks;
+    ticks.forEach(function (t) {
+      gGrid.appendChild(el('line', { 'class': opts.zeroBaseline && t === opts.min ? 'baseline' : 'gridline', x1: x(t), x2: x(t), y1: top, y2: top + n * rowH }));
+      gText.appendChild(el('text', { 'class': 'ax-label', x: x(t), y: top + n * rowH + 17, 'text-anchor': 'middle' }, opts.fmt(t)));
+    });
+
+    var tt = tooltipFor(box);
+    models.forEach(function (m, i) {
+      var cy = top + i * rowH + rowH / 2;
+      var hv = el('rect', { 'class': 'row-hover', x: 0, y: top + i * rowH, width: W, height: rowH, rx: 6 });
+      gHover.appendChild(hv);
+      gText.appendChild(el('text', { 'class': 'row-label', x: left - 12, y: cy + 4.5, 'text-anchor': 'end' }, m.name));
+      var anchorX = opts.drawMark(gMarks, gText, m, cy, x);
+      var hit = el('rect', { 'class': 'hit', x: 0, y: top + i * rowH, width: W, height: rowH, tabindex: 0,
+        'aria-label': m.name + ': test AUC ' + m.auc.toFixed(4) + ', chr19 ' + m.c19.toFixed(4) + ', chr22 ' + m.c22.toFixed(4) + ', gap ' + m.gap.toFixed(4) });
+      function on() { hv.classList.add('on'); showTip(box, tt, m, anchorX, cy); }
+      function off() { hv.classList.remove('on'); hideTip(tt); }
+      hit.addEventListener('mouseenter', on); hit.addEventListener('mouseleave', off);
+      hit.addEventListener('focus', on); hit.addEventListener('blur', off);
+      gHit.appendChild(hit);
+    });
+    if (opts.after) opts.after(svg, gText, x, top, n * rowH);
+    box.insertBefore(svg, box.firstChild);
+  }
+
+  function drawAuc() {
+    rowChart(document.getElementById('chartAuc'), {
+      min: 0.94, max: 0.97,
+      ticks: [0.94, 0.945, 0.95, 0.955, 0.96, 0.965, 0.97],
+      fmt: function (t) { return t.toFixed(3); },
+      aria: 'Dot plot of test AUC by model. HyenaDNA 0.9683, Caduceus-PS 0.9624, Hybrid 0.9545, Mamba-1 0.9479, Basset-small 0.9446, Basset-full 0.9427.',
+      drawMark: function (gMarks, gText, m, cy, x) {
+        var cx = x(m.auc);
+        gMarks.appendChild(el('circle', { 'class': 'dot', cx: cx, cy: cy, r: 5.5 }));
+        if (m.name === 'HyenaDNA' || m.name === 'Mamba-1') {
+          gText.appendChild(el('text', { 'class': 'val-label', x: cx + 11, y: cy + 4 }, m.auc.toFixed(4)));
+        }
+        return cx;
+      }
+    });
+  }
+
+  function drawGap() {
+    var barH = 14, r = 4;
+    rowChart(document.getElementById('chartGap'), {
+      top: 22,
+      min: 0, max: 0.015, zeroBaseline: true,
+      ticks: [0, 0.005, 0.01, 0.015],
+      fmt: function (t) { return t === 0 ? '0' : t.toFixed(3); },
+      aria: 'Bar chart of chr19 minus chr22 AUC gap by model. HyenaDNA 0.0082, Caduceus-PS 0.0084, Hybrid 0.0121, Mamba-1 0.0097, Basset-small 0.0066, Basset-full 0.0033. Only Hybrid is above 0.01.',
+      drawMark: function (gMarks, gText, m, cy, x) {
+        var x0 = x(0), x1 = x(m.gap), y = cy - barH / 2;
+        var d = 'M' + x0 + ',' + y + ' H' + (x1 - r) + ' A' + r + ',' + r + ' 0 0 1 ' + x1 + ',' + (y + r) +
+                ' V' + (y + barH - r) + ' A' + r + ',' + r + ' 0 0 1 ' + (x1 - r) + ',' + (y + barH) + ' H' + x0 + ' Z';
+        gMarks.appendChild(el('path', { 'class': 'bar', d: d }));
+        if (m.name === 'Hybrid') {
+          gText.appendChild(el('text', { 'class': 'val-label', x: x1 + 8, y: cy + 4 }, m.gap.toFixed(4)));
+        }
+        return x1;
+      },
+      after: function (svg, gText, x, top, plotH) {
+        var rx = x(0.01);
+        svg.insertBefore(el('line', { 'class': 'refline', x1: rx, x2: rx, y1: top - 6, y2: top + plotH }), svg.childNodes[3]);
+        var W = parseFloat(svg.getAttribute('width'));
+        var fitsRight = rx + 160 < W;
+        gText.appendChild(el('text', { 'class': 'ref-label', x: fitsRight ? rx + 6 : rx - 6, y: top - 8,
+          'text-anchor': fitsRight ? 'start' : 'end' }, 'paper claim: gap < 0.01'));
+      }
+    });
+  }
+
+  function drawAll() { drawAuc(); drawGap(); }
+  drawAll();
+  if ('ResizeObserver' in window) {
+    var last = 0, pending = null;
+    var ro = new ResizeObserver(function (entries) {
+      var w = Math.round(entries[0].contentRect.width);
+      if (w === last) return; last = w;
+      cancelAnimationFrame(pending); pending = requestAnimationFrame(drawAll);
+    });
+    ro.observe(document.getElementById('chartAuc'));
+  } else {
+    window.addEventListener('resize', drawAll);
+  }
+})();
+</script>
+</body>
+</html>

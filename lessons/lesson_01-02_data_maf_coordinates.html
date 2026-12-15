@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lessons 1–2 · The Data: MAF Files and Mutation Coordinates</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f9f9f7;
+    --surface: #fcfcfb;
+    --ink: #0b0b0b;
+    --ink-2: #52514e;
+    --muted: #898781;
+    --grid: #e1e0d9;
+    --axis: #c3c2b7;
+    --border: rgba(11,11,11,0.10);
+    --code-bg: #f0efec;
+    --accent: #2a78d6;
+    --accent-wash: rgba(42,120,214,0.08);
+    --accent-strong-wash: rgba(42,120,214,0.18);
+    --keep-wash: rgba(42,120,214,0.07);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --muted: #898781;
+      --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10); --code-bg: #262624;
+      --accent: #3987e5; --accent-wash: rgba(57,135,229,0.10); --accent-strong-wash: rgba(57,135,229,0.26);
+      --keep-wash: rgba(57,135,229,0.09);
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #0d0d0d; --surface: #1a1a19; --ink: #f0efec; --ink-2: #c3c2b7; --muted: #898781;
+    --grid: #2c2c2a; --axis: #383835; --border: rgba(255,255,255,0.10); --code-bg: #262624;
+    --accent: #3987e5; --accent-wash: rgba(57,135,229,0.10); --accent-strong-wash: rgba(57,135,229,0.26);
+    --keep-wash: rgba(57,135,229,0.09);
+  }
+
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 16px; }
+  body { margin: 0; background: var(--page); color: var(--ink);
+         font: 15.5px/1.65 system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  code, .mono { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; }
+  code { font-size: 0.86em; background: var(--code-bg); padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere; }
+  strong { font-weight: 600; }
+
+  .layout { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 48px;
+            max-width: 1220px; margin: 0 auto; padding: 40px 32px 80px; }
+  nav.toc { position: sticky; top: 24px; align-self: start; max-height: calc(100vh - 48px); overflow-y: auto; font-size: 13.5px; }
+  .toc-title { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px 10px; }
+  nav.toc ul { list-style: none; margin: 0 0 14px; padding: 0; }
+  nav.toc a { display: block; padding: 5px 10px; border-radius: 6px; color: var(--ink-2); }
+  nav.toc a:hover { background: var(--accent-wash); text-decoration: none; color: var(--ink); }
+  nav.toc a.active { background: var(--accent-wash); color: var(--ink); font-weight: 600; }
+  nav.toc .lesson-tag { display: block; font-size: 11px; font-weight: 600; color: var(--muted); letter-spacing: 0.04em;
+                        text-transform: uppercase; margin: 12px 0 4px 10px; }
+
+  main { min-width: 0; max-width: 880px; }
+  .eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+  h1 { font-size: 30px; line-height: 1.2; letter-spacing: -0.01em; margin: 0 0 10px; font-weight: 650; text-wrap: balance; }
+  .lede { font-size: 17px; color: var(--ink-2); margin: 0 0 8px; max-width: 760px; }
+  .theme-btn { float: right; margin-left: 16px; font: inherit; font-size: 13px; color: var(--ink-2); background: var(--surface);
+               border: 1px solid var(--border); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  .theme-btn:hover { color: var(--ink); }
+
+  section { padding-top: 12px; margin-top: 40px; border-top: 1px solid var(--grid); }
+  h2 { font-size: 22px; line-height: 1.3; margin: 14px 0 14px; font-weight: 650; }
+  h2 .badge { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
+              color: var(--accent); background: var(--accent-wash); border-radius: 999px; padding: 2px 10px; margin-right: 10px; vertical-align: 3px; }
+  h3 { font-size: 16.5px; margin: 28px 0 10px; font-weight: 620; }
+  p { margin: 0 0 12px; }
+  ul, ol { margin: 0 0 12px; padding-left: 22px; }
+  li { margin: 4px 0; }
+
+  .callout { background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--accent);
+             border-radius: 8px; padding: 14px 18px; margin: 18px 0; }
+  .callout p:last-child { margin-bottom: 0; }
+  .callout .ctitle { font-weight: 650; margin-bottom: 4px; }
+  .key { background: var(--accent-wash); border: 1px solid var(--border); border-radius: 10px; padding: 16px 20px; margin: 20px 0; }
+  .key .ctitle { font-weight: 650; font-size: 15.5px; margin-bottom: 6px; }
+  .key p:last-child { margin-bottom: 0; }
+
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 22px 0 10px; }
+  .tile { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .tile .label { font-size: 13px; color: var(--ink-2); margin: 0 0 4px; }
+  .tile .value { font-size: 25px; font-weight: 600; line-height: 1.2; margin: 0; }
+  .tile .sub { font-size: 12.5px; color: var(--muted); margin: 4px 0 0; }
+
+  .qa { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 18px 0; }
+  .qa .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .qa .q { font-weight: 650; margin: 0 0 6px; }
+  .qa .a { margin: 0; color: var(--ink-2); font-size: 14.5px; }
+  .qa .a strong { color: var(--ink); }
+
+  .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; margin: 14px 0 18px; }
+  table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+  th, td { text-align: left; padding: 8px 11px; vertical-align: top; }
+  thead th { font-size: 12px; font-weight: 600; color: var(--ink-2); border-bottom: 1px solid var(--axis); white-space: nowrap; }
+  tbody tr + tr td, tbody tr + tr th { border-top: 1px solid var(--grid); }
+  tbody th { font-weight: 600; white-space: nowrap; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td.mono, th.mono { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 12.5px; white-space: nowrap; }
+  .kept { background: var(--keep-wash); }
+  thead th.kept { color: var(--ink); }
+  tr.total th, tr.total td { font-weight: 650; border-top: 1px solid var(--axis) !important; }
+  .table-note { font-size: 12.5px; color: var(--muted); margin: -8px 0 16px; }
+
+  pre.block { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px;
+              overflow-x: auto; font: 12.8px/1.55 ui-monospace, "Cascadia Code", Consolas, monospace; margin: 14px 0 18px; color: var(--ink); }
+  pre.block .c { color: var(--muted); }
+  pre.block .hl { background: var(--accent-strong-wash); border-radius: 3px; }
+
+  /* flow */
+  ol.flow { list-style: none; padding: 0; margin: 18px 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 22px; counter-reset: f; }
+  ol.flow li { counter-increment: f; position: relative; margin: 0; background: var(--surface); border: 1px solid var(--border);
+               border-radius: 10px; padding: 12px 12px 12px; font-size: 13.5px; line-height: 1.45; }
+  ol.flow li::before { content: counter(f); display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
+                       background: var(--accent-wash); color: var(--accent); font-weight: 700; font-size: 12px; margin-bottom: 6px; }
+  ol.flow li:not(:last-child)::after { content: "→"; position: absolute; right: -18px; top: 50%; transform: translateY(-50%);
+                                       color: var(--muted); font-size: 16px; }
+  ol.flow li b { display: block; font-size: 14px; margin-bottom: 2px; }
+  ol.flow li span { color: var(--ink-2); }
+
+  /* barcode */
+  .barcode { display: flex; flex-wrap: wrap; gap: 4px; margin: 14px 0 6px; font-family: ui-monospace, "Cascadia Code", Consolas, monospace; }
+  .barcode .seg { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px 6px; text-align: center; min-width: 54px; }
+  .barcode .seg .v { font-size: 16px; font-weight: 650; }
+  .barcode .seg .m { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 11.5px; color: var(--ink-2); line-height: 1.3; }
+  .barcode .seg.case { background: var(--accent-wash); }
+  .barcode .dash { align-self: center; color: var(--muted); }
+
+  /* address */
+  .address { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 16px 0; }
+  .address .part { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 14px; }
+  .address .part .v { font: 600 20px/1.3 ui-monospace, "Cascadia Code", Consolas, monospace; }
+  .address .part .m { font-size: 12.5px; color: var(--ink-2); }
+  .address .sep { align-self: center; font: 600 20px ui-monospace, Consolas, monospace; color: var(--muted); }
+
+  /* diagram */
+  figure.diagram { margin: 18px 0; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 16px 18px 12px; }
+  figure.diagram h4 { margin: 0 0 2px; font-size: 14.5px; font-weight: 620; }
+  figure.diagram .sub { margin: 0 0 8px; font-size: 13px; color: var(--ink-2); }
+  .svg-scroll { overflow-x: auto; }
+  .svg-scroll svg { display: block; width: 100%; min-width: 640px; height: auto; }
+  svg text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .d-chrom { fill: var(--code-bg); stroke: var(--axis); stroke-width: 1; }
+  .d-zoom { fill: var(--accent-wash); }
+  .d-zoom-line { stroke: var(--accent); stroke-width: 1; opacity: 0.55; }
+  .d-mark { stroke: var(--accent); stroke-width: 2; }
+  .d-dot { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+  .d-seg { fill: var(--code-bg); stroke: var(--axis); stroke-width: 1; }
+  .d-center { fill: var(--accent); }
+  .d-tick { stroke: var(--axis); stroke-width: 1; }
+  .d-label { fill: var(--ink-2); font-size: 12.5px; }
+  .d-label-strong { fill: var(--ink); font-size: 13px; font-weight: 600; }
+  .d-muted { fill: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+  .d-num { fill: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; font-family: ui-monospace, Consolas, monospace; }
+  .d-brace { fill: none; stroke: var(--ink-2); stroke-width: 1; }
+
+  /* DNA */
+  .dna-strip { font: 600 19px/1.4 ui-monospace, "Cascadia Code", Consolas, monospace; letter-spacing: 0.08em; overflow-x: auto; white-space: nowrap; padding: 4px 0; }
+  .dna-strip .ctx { color: var(--ink-2); font-weight: 500; }
+  .dna-strip .center { background: var(--accent-strong-wash); outline: 2px solid var(--accent); border-radius: 3px; padding: 0 2px; color: var(--ink); }
+  .compare { display: grid; grid-template-columns: max-content 1fr; gap: 8px 16px; align-items: center; margin: 12px 0; }
+  .compare .lbl { font-size: 13px; color: var(--ink-2); }
+  .compare .lbl b { display: block; color: var(--ink); font-size: 14px; }
+
+  .window-grid { font: 13.5px/1.85 ui-monospace, "Cascadia Code", Consolas, monospace; overflow-x: auto; background: var(--surface);
+                 border: 1px solid var(--border); border-radius: 10px; padding: 12px 16px; margin: 14px 0; }
+  .window-grid .row { white-space: nowrap; }
+  .window-grid .pos { color: var(--muted); display: inline-block; width: 12ch; text-align: right; margin-right: 14px; font-variant-numeric: tabular-nums; user-select: none; }
+  .window-grid .grp { margin-right: 0.6ch; }
+  .window-grid .center { background: var(--accent-strong-wash); outline: 2px solid var(--accent); border-radius: 2px; font-weight: 700; }
+
+  .formula { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 16px 0; }
+  .formula .box { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+  .formula .box .t { font-size: 12.5px; color: var(--ink-2); margin-bottom: 2px; }
+  .formula .box .e { font: 13.5px/1.5 ui-monospace, Consolas, monospace; }
+  .formula .box .r { font: 650 18px/1.4 ui-monospace, Consolas, monospace; margin-top: 4px; }
+
+  .rv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 16px 0; }
+  .rv .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .rv .card .h { font-weight: 650; margin: 0 0 4px; }
+  .rv .card .tag { display: inline-block; font-size: 11px; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase;
+                   border: 1px solid var(--border); border-radius: 999px; padding: 0 8px; color: var(--ink-2); margin-bottom: 8px; }
+  .rv .card p { font-size: 14px; color: var(--ink-2); margin: 0; }
+
+  details.quiz { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 10px 16px; margin: 10px 0; }
+  details.quiz summary { cursor: pointer; font-weight: 600; list-style: none; }
+  details.quiz summary::-webkit-details-marker { display: none; }
+  details.quiz summary::before { content: "+"; display: inline-block; width: 18px; color: var(--accent); font-weight: 700; }
+  details.quiz[open] summary::before { content: "−"; }
+  details.quiz .ans { margin: 8px 0 4px 18px; color: var(--ink-2); }
+
+  .next { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; margin-top: 16px; }
+  .next .tokens { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 4px; font: 600 15px ui-monospace, Consolas, monospace; }
+  .next .tokens span { border: 1px solid var(--border); border-radius: 6px; padding: 3px 9px; background: var(--code-bg); }
+  .next .tokens .arrow { border: 0; background: none; color: var(--muted); }
+
+  footer { margin-top: 48px; color: var(--muted); font-size: 13px; }
+
+  @media (max-width: 960px) {
+    .layout { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 24px 18px 60px; }
+    nav.toc { position: static; max-height: none; border: 1px solid var(--border); background: var(--surface); border-radius: 10px; padding: 12px 8px; }
+    .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .qa, .rv, .formula { grid-template-columns: minmax(0, 1fr); }
+    ol.flow { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+    ol.flow li:not(:last-child)::after { content: "↓"; right: auto; left: 50%; top: auto; bottom: -19px; transform: translateX(-50%); }
+  }
+  @media print {
+    nav.toc, .theme-btn { display: none; }
+    .layout { display: block; padding: 0; }
+    body { background: #fff; }
+    details.quiz { break-inside: avoid; }
+    details.quiz .ans { display: block; }
+    section, figure, .table-wrap, .key { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<nav class="toc" aria-label="Contents">
+  <p class="toc-title">Contents</p>
+  <ul>
+    <li><a href="#answers">Quick answers</a></li>
+    <li><a href="#source">Where the data comes from</a></li>
+    <li><a href="#counts">How many samples</a></li>
+  </ul>
+  <span class="lesson-tag">Lesson 1</span>
+  <ul>
+    <li><a href="#maf">What is a MAF file?</a></li>
+    <li><a href="#maf-look">What a MAF file looks like</a></li>
+  </ul>
+  <span class="lesson-tag">Lesson 2</span>
+  <ul>
+    <li><a href="#coord">What is a mutation coordinate?</a></li>
+    <li><a href="#window">From coordinate to 512 bp</a></li>
+    <li><a href="#negatives">The normal windows</a></li>
+  </ul>
+  <span class="lesson-tag">Wrap-up</span>
+  <ul>
+    <li><a href="#real">Real or created?</a></li>
+    <li><a href="#notes">Notes for the paper</a></li>
+    <li><a href="#quiz">Check yourself</a></li>
+    <li><a href="#next">Next: tokenization</a></li>
+  </ul>
+</nav>
+
+<main>
+<header>
+  <button class="theme-btn" id="themeBtn" type="button">Theme</button>
+  <p class="eyebrow">Mamba-DNA project · Lessons 1–2</p>
+  <h1>The data: from a patient's mutation to a 512-letter DNA window</h1>
+  <p class="lede">Where the data comes from, what it looks like at every step, and how a mutation record becomes the DNA text that Mamba reads. Every example on this page is taken from the real files in this project.</p>
+
+  <div class="tiles">
+    <div class="tile"><p class="label">Cancer types</p><p class="value">2</p><p class="sub">breast (BRCA), brain (GBM)</p></div>
+    <div class="tile"><p class="label">Patients</p><p class="value">1,339</p><p class="sub">968 BRCA + 371 GBM</p></div>
+    <div class="tile"><p class="label">Mutations</p><p class="value">144,745</p><p class="sub">one cancer window each</p></div>
+    <div class="tile"><p class="label">DNA windows in total</p><p class="value">284,005</p><p class="sub">cancer + matched normal</p></div>
+  </div>
+</header>
+
+<!-- ================= QUICK ANSWERS ================= -->
+<section id="answers">
+  <h2>Quick answers</h2>
+  <div class="qa">
+    <div class="card">
+      <p class="q">What data does the project use?</p>
+      <p class="a">Mutation lists from two cancer cohorts of <strong>The Cancer Genome Atlas (TCGA)</strong>: breast cancer (TCGA-BRCA) and glioblastoma brain cancer (TCGA-GBM), downloaded as <strong>MAF files</strong> from the NCI Genomic Data Commons. The DNA letters come from the <strong>human reference genome GRCh38</strong>.</p>
+    </div>
+    <div class="card">
+      <p class="q">How many samples?</p>
+      <p class="a"><strong>1,339 patients</strong> (1,456 tumour MAF files), giving <strong>144,745 mutations</strong>. Each mutation becomes one cancer window, and 139,260 matched normal windows are added: <strong>284,005 windows</strong> in total.</p>
+    </div>
+    <div class="card">
+      <p class="q">Is it real or created data?</p>
+      <p class="a"><strong>Real, but assembled by us.</strong> The mutation positions are real measurements from real patients. The DNA letters are real human DNA from the reference genome. Nothing is synthetic. What <em>we</em> decide is which positions become normal windows, and the labels.</p>
+    </div>
+    <div class="card">
+      <p class="q">What does one training example look like?</p>
+      <p class="a">A string of <strong>512 DNA letters</strong> (A, C, G, T), a <strong>label</strong> (1 = a cancer mutation sits in the middle, 0 = matched normal spot), and its <strong>chromosome</strong> (used only to split train/validation/test).</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= SOURCE ================= -->
+<section id="source">
+  <h2>Where the data comes from</h2>
+  <p>A mutation list is produced long before our project starts. This is the path one mutation travels:</p>
+  <ol class="flow">
+    <li><b>Patient</b><span>gives a tumour sample and a normal sample (usually blood).</span></li>
+    <li><b>Sequencing</b><span>the DNA of both is read. Our files say <code>wxs</code>: whole-exome sequencing, which reads the protein-coding parts of the genome.</span></li>
+    <li><b>Comparison</b><span>tumour DNA is compared with the patient's own normal DNA. Differences found only in the tumour are <strong>somatic mutations</strong>.</span></li>
+    <li><b>MAF file</b><span>the mutations are written into a table, one file per tumour sample, and published on the GDC portal.</span></li>
+    <li><b>Our pipeline</b><span><code>01_download_mafs.py</code> downloads 1,456 MAF files; later stages turn them into DNA windows.</span></li>
+  </ol>
+  <div class="callout">
+    <p class="ctitle">Somatic vs inherited</p>
+    <p>A <strong>somatic</strong> mutation appeared in the tumour during the patient's life. An <strong>inherited</strong> (germline) variant is present in every cell from birth. Because the tumour is compared with the patient's own blood, inherited variants cancel out and only cancer-related changes remain. You can see this pairing in every MAF header: each file names a <code>#tumor.aliquot</code> and a <code>#normal.aliquot</code>.</p>
+  </div>
+  <div class="callout">
+    <p class="ctitle">Why "whole exome" matters later</p>
+    <p>Exome sequencing looks mostly at genes, and genes are richer in G and C letters than the rest of the genome. So cancer windows are GC-rich because of <em>where</em> the sequencing looked, not only because of cancer biology. This is exactly why random normal windows were unfair (GC difference +0.092) and why the project uses GC-matched normals.</p>
+  </div>
+</section>
+
+<!-- ================= COUNTS ================= -->
+<section id="counts">
+  <h2>How many samples do we have?</h2>
+  <div class="table-wrap"><table>
+    <thead><tr><th></th><th class="num">TCGA-BRCA</th><th class="num">TCGA-GBM</th><th class="num">Total</th></tr></thead>
+    <tbody>
+      <tr><th>Cancer type</th><td class="num">Breast invasive carcinoma</td><td class="num">Glioblastoma (brain)</td><td class="num">—</td></tr>
+      <tr><th>MAF files (tumour samples)</th><td class="num">992</td><td class="num">464</td><td class="num">1,456</td></tr>
+      <tr><th>Patients</th><td class="num">968</td><td class="num">371</td><td class="num">1,339</td></tr>
+      <tr><th>Mutations</th><td class="num">89,568</td><td class="num">55,177</td><td class="num">144,745</td></tr>
+      <tr><th>Average mutations per patient</th><td class="num">≈ 93</td><td class="num">≈ 149</td><td class="num">≈ 108</td></tr>
+    </tbody>
+  </table></div>
+  <p class="table-note">There are more MAF files than patients because some patients had more than one tumour sample sequenced.</p>
+
+  <h3>What kind of mutations?</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Variant_Type</th><th>Meaning</th><th>Example</th><th class="num">BRCA</th><th class="num">GBM</th><th class="num">Total</th><th class="num">Share</th></tr></thead>
+    <tbody>
+      <tr><th>SNP</th><td>one letter replaced by another</td><td class="mono">C → T</td><td class="num">84,219</td><td class="num">53,164</td><td class="num">137,383</td><td class="num">94.9%</td></tr>
+      <tr><th>DEL</th><td>letters deleted</td><td class="mono">TGGAG → –</td><td class="num">4,316</td><td class="num">1,039</td><td class="num">5,355</td><td class="num">3.7%</td></tr>
+      <tr><th>INS</th><td>letters inserted</td><td class="mono">– → A</td><td class="num">1,029</td><td class="num">974</td><td class="num">2,003</td><td class="num">1.4%</td></tr>
+      <tr><th>ONP</th><td>several neighbouring letters replaced</td><td class="mono">CC → TT</td><td class="num">4</td><td class="num">0</td><td class="num">4</td><td class="num">&lt; 0.01%</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>From mutations to the final dataset</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Set</th><th>Chromosomes</th><th class="num">Windows</th><th class="num">Cancer (1)</th><th class="num">Normal (0)</th></tr></thead>
+    <tbody>
+      <tr><th>Train</th><td>all except 8, 19, 21, 22</td><td class="num">251,347</td><td class="num">126,576</td><td class="num">124,771</td></tr>
+      <tr><th>Validation</th><td>chr8 + chr21</td><td class="num">13,258</td><td class="num">6,670</td><td class="num">6,588</td></tr>
+      <tr><th>Test (before balancing)</th><td>chr19 + chr22</td><td class="num">19,400</td><td class="num">—</td><td class="num">—</td></tr>
+      <tr class="total"><th>All windows</th><td></td><td class="num">284,005</td><td class="num">144,745</td><td class="num">139,260</td></tr>
+      <tr><th>Test (balanced, used for results)</th><td>chr19 + chr22</td><td class="num">15,803</td><td class="num">7,902</td><td class="num">7,901</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ================= LESSON 1 ================= -->
+<section id="maf">
+  <h2><span class="badge">Lesson 1</span>What is a MAF file?</h2>
+  <p><strong>MAF</strong> stands for <strong>Mutation Annotation Format</strong>. It is a plain text table, with columns separated by tabs, where <strong>one row = one mutation found in one tumour</strong>. You can open it in a text editor or Excel after unzipping.</p>
+  <p>Our files are compressed (<code>.maf.gz</code>) and stored one per tumour sample:</p>
+<pre class="block">mafs/
+├── TCGA-BRCA/                                   <span class="c"># 992 files</span>
+│   ├── 002c911e-0d8a-4bce-84af-341a32cae334/
+│   │   └── 0b515b8a-…-952fb73d9bf0.wxs.aliquot_ensemble_masked.maf.gz
+│   └── …
+└── TCGA-GBM/                                    <span class="c"># 464 files</span>
+    ├── 00326327-8da5-4226-a894-2e4e1d5acd45/
+    │   └── 2562547c-…-d23faff4669d.wxs.aliquot_ensemble_masked.maf.gz
+    └── …</pre>
+  <p>The long file name explains itself:</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Part</th><th>Meaning</th></tr></thead>
+    <tbody>
+      <tr><th class="mono">wxs</th><td>whole-exome sequencing (the protein-coding parts of the genome were read)</td></tr>
+      <tr><th class="mono">aliquot</th><td>one physical tumour sample (a "portion" of tissue)</td></tr>
+      <tr><th class="mono">ensemble</th><td>several mutation-finding programs were run, and their results were combined</td></tr>
+      <tr><th class="mono">masked</th><td>filtered for open public release (uncertain calls and private information removed)</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<section id="maf-look">
+  <h2><span class="badge">Lesson 1</span>What does a MAF file look like?</h2>
+  <h3>1. The header: comment lines starting with #</h3>
+  <p>This is the real top of a GBM file in our project:</p>
+<pre class="block">#version gdc-1.0.0
+#annotation.spec gdc-2.0.0-aliquot-merged-masked
+#contigs chr1,chr2,chr3, … ,chr22,chrX,chrY,chrM
+#sort.order BarcodesAndCoordinate
+#filedate 20220517
+<span class="hl">#normal.aliquot 8d34ecc3-111d-49f9-9b63-27d3cf7fca37</span>   <span class="c">← the patient's normal sample</span>
+<span class="hl">#tumor.aliquot ecda7834-c681-4bea-a030-76d2a8916e7a</span>    <span class="c">← the tumour sample</span></pre>
+
+  <h3>2. The table: 140 columns, we keep 9</h3>
+  <p>Each MAF file has <strong>140 columns</strong> (gene names, protein changes, read counts, database links and more). Our script <code>02_extract_coords.py</code> keeps only what it needs. Below are real rows from one glioblastoma patient (file above; 58 mutations in total). <span style="background:var(--keep-wash);padding:0 4px;border-radius:3px">Shaded columns</span> are the ones we keep.</p>
+  <div class="table-wrap"><table>
+    <thead><tr>
+      <th class="kept">Hugo_Symbol</th><th class="kept">Chromosome</th><th class="kept num">Start_Position</th><th class="kept num">End_Position</th>
+      <th>Variant_Classification</th><th class="kept">Variant_Type</th><th class="kept">Reference_Allele</th><th class="kept">Tumor_Seq_Allele2</th>
+      <th class="kept">Tumor_Sample_Barcode</th><th>HGVSp_Short</th><th class="num">t_depth</th><th class="num">t_alt_count</th>
+    </tr></thead>
+    <tbody>
+      <tr><td class="kept mono">OR6Y1</td><td class="kept mono">chr1</td><td class="kept num">158547197</td><td class="kept num">158547197</td><td>Missense_Mutation</td><td class="kept mono">SNP</td><td class="kept mono">C</td><td class="kept mono">A</td><td class="kept mono">TCGA-4W-AA9S-01A-11D-A391-08</td><td class="mono">p.K303N</td><td class="num">71</td><td class="num">36</td></tr>
+      <tr><td class="kept mono">HMCN1</td><td class="kept mono">chr1</td><td class="kept num">186103651</td><td class="kept num">186103651</td><td>Nonsense_Mutation</td><td class="kept mono">SNP</td><td class="kept mono">C</td><td class="kept mono">T</td><td class="kept mono">TCGA-4W-AA9S-01A-11D-A391-08</td><td class="mono">p.R3585*</td><td class="num">31</td><td class="num">7</td></tr>
+      <tr><td class="kept mono">NLRP3</td><td class="kept mono">chr1</td><td class="kept num">247434110</td><td class="kept num">247434110</td><td>Missense_Mutation</td><td class="kept mono">SNP</td><td class="kept mono">C</td><td class="kept mono">T</td><td class="kept mono">TCGA-4W-AA9S-01A-11D-A391-08</td><td class="mono">p.R777C</td><td class="num">108</td><td class="num">32</td></tr>
+      <tr><td class="kept mono">PTPN4</td><td class="kept mono">chr2</td><td class="kept num">119900744</td><td class="kept num">119900748</td><td>Frame_Shift_Del</td><td class="kept mono">DEL</td><td class="kept mono">TGGAG</td><td class="kept mono">-</td><td class="kept mono">TCGA-4W-AA9S-01A-11D-A391-08</td><td class="mono">p.G235Dfs*9</td><td class="num">113</td><td class="num">32</td></tr>
+      <tr><td class="kept mono">LCT</td><td class="kept mono">chr2</td><td class="kept num">135798029</td><td class="kept num">135798029</td><td>Missense_Mutation</td><td class="kept mono">SNP</td><td class="kept mono">C</td><td class="kept mono">T</td><td class="kept mono">TCGA-4W-AA9S-01A-11D-A391-08</td><td class="mono">p.R1659Q</td><td class="num">78</td><td class="num">18</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>3. What the important columns mean</h3>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Column</th><th>Meaning</th><th>In row 1</th></tr></thead>
+    <tbody>
+      <tr><th class="mono">Hugo_Symbol</th><td>the gene where the mutation sits</td><td>gene <code>OR6Y1</code></td></tr>
+      <tr><th class="mono">Chromosome</th><td>which chromosome</td><td><code>chr1</code></td></tr>
+      <tr><th class="mono">Start_Position / End_Position</th><td>where on the chromosome (counting letters from 1). Equal for a one-letter change; different for longer deletions</td><td>158,547,197</td></tr>
+      <tr><th class="mono">Variant_Type</th><td>SNP, DEL, INS or ONP (see table above)</td><td>SNP</td></tr>
+      <tr><th class="mono">Reference_Allele</th><td>the normal letter(s) in the reference genome</td><td><code>C</code></td></tr>
+      <tr><th class="mono">Tumor_Seq_Allele2</th><td>the letter(s) found in the tumour instead</td><td><code>A</code></td></tr>
+      <tr><th class="mono">Tumor_Sample_Barcode</th><td>who and which sample (decoded below)</td><td>patient TCGA-4W-AA9S</td></tr>
+      <tr><th class="mono">Variant_Classification</th><td>effect on the protein: <em>Missense</em> changes one amino acid, <em>Nonsense</em> creates a stop signal, <em>Silent</em> changes nothing, <em>Frame_Shift</em> scrambles everything after it</td><td>Missense</td></tr>
+      <tr><th class="mono">HGVSp_Short</th><td>the protein change: amino acid, position, new amino acid</td><td><code>p.K303N</code>: lysine 303 → asparagine</td></tr>
+      <tr><th class="mono">t_depth / t_alt_count</th><td>how many sequencing reads covered this spot in the tumour, and how many showed the mutation</td><td>36 of 71 reads ≈ 51%</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>4. Reading the patient barcode</h3>
+  <div class="barcode" aria-label="TCGA barcode TCGA-4W-AA9S-01A-11D-A391-08 decoded">
+    <div class="seg case"><div class="v">TCGA</div><div class="m">project</div></div><span class="dash">-</span>
+    <div class="seg case"><div class="v">4W</div><div class="m">hospital<br>(tissue site)</div></div><span class="dash">-</span>
+    <div class="seg case"><div class="v">AA9S</div><div class="m">patient</div></div><span class="dash">-</span>
+    <div class="seg"><div class="v">01A</div><div class="m">01 = primary<br>tumour, vial A</div></div><span class="dash">-</span>
+    <div class="seg"><div class="v">11D</div><div class="m">portion 11,<br>D = DNA</div></div><span class="dash">-</span>
+    <div class="seg"><div class="v">A391</div><div class="m">plate</div></div><span class="dash">-</span>
+    <div class="seg"><div class="v">08</div><div class="m">sequencing<br>centre</div></div>
+  </div>
+  <p>The first 12 characters (<strong>TCGA-4W-AA9S</strong>, shaded) identify the <strong>patient</strong>. Our script stores them as <code>case_id</code>; that is how we count 1,339 patients.</p>
+
+  <h3>5. Famous cancer mutations inside our data</h3>
+  <p>The files contain the textbook driver mutations of these cancers, which is a good sign the data is real and correctly read:</p>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Gene</th><th>Mutation</th><th>Coordinate</th><th>Cancer</th><th class="num">Patients in our data</th></tr></thead>
+    <tbody>
+      <tr><th>PIK3CA</th><td class="mono">p.H1047R</td><td class="mono">chr3:179,234,297 A&gt;G</td><td>breast</td><td class="num">121</td></tr>
+      <tr><th>IDH1</th><td class="mono">p.R132H</td><td class="mono">chr2:208,248,388 C&gt;T</td><td>brain (GBM)</td><td class="num">23</td></tr>
+      <tr><th>TP53, EGFR</th><td>many different changes</td><td class="mono">chr17, chr7</td><td>both</td><td class="num">—</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>6. What our script writes out</h3>
+  <p><code>02_extract_coords.py</code> joins all MAF files of a cohort into one small table, <code>variants/TCGA-GBM_variants.tsv.gz</code>. Real first rows:</p>
+<pre class="block">project    case_id       chromosome  start       end         ref  alt  variant_type  gene
+TCGA-GBM   TCGA-4W-AA9S  chr1        158547197   158547197   C    A    SNP           OR6Y1
+TCGA-GBM   TCGA-4W-AA9S  chr1        186103651   186103651   C    T    SNP           HMCN1</pre>
+  <div class="key">
+    <p class="ctitle">Lesson 1 in one sentence</p>
+    <p>A MAF file is a table of somatic mutations for one tumour; from its 140 columns we keep the <strong>address</strong> of each mutation (chromosome + position), its letters (ref → alt), its type, its gene and its patient.</p>
+  </div>
+</section>
+
+<!-- ================= LESSON 2 ================= -->
+<section id="coord">
+  <h2><span class="badge">Lesson 2</span>What is a mutation coordinate?</h2>
+  <p>Think of the human genome as a <strong>library of 24 very long books</strong> (chromosomes 1–22, X and Y), each written with only four letters: <strong>A, C, G, T</strong>. Chromosome 2 alone has 242,193,529 letters. A <strong>coordinate</strong> is the exact address of one letter: <em>which book</em> and <em>which letter number</em>.</p>
+  <p>Here is the address of the famous brain-tumour mutation IDH1 R132H, from our data:</p>
+  <div class="address" aria-label="chr2 : 208,248,388 C > T">
+    <div class="part"><div class="v">chr2</div><div class="m">chromosome (the book)</div></div>
+    <span class="sep">:</span>
+    <div class="part"><div class="v">208,248,388</div><div class="m">position (the letter number)</div></div>
+    <span class="sep"> </span>
+    <div class="part"><div class="v">C</div><div class="m">reference letter (normal)</div></div>
+    <span class="sep">→</span>
+    <div class="part"><div class="v">T</div><div class="m">letter found in the tumour</div></div>
+  </div>
+
+  <figure class="diagram">
+    <h4>Zooming from a whole chromosome to one letter</h4>
+    <p class="sub">chr2 is 242 million letters long. The mutation sits at 208.2 million; we cut 512 letters around it.</p>
+    <div class="svg-scroll">
+      <svg viewBox="0 0 800 250" role="img" aria-label="Chromosome 2 drawn as a bar from 0 to 242 million letters. A marker at 208,248,388 zooms into a 512-letter window: 255 letters before, the mutation letter in the centre at index 255, and 256 letters after. Window runs from 208,248,133 to 208,248,644.">
+        <text class="d-label-strong" x="40" y="22">chr2</text>
+        <text class="d-muted" x="78" y="22">242,193,529 letters</text>
+        <rect class="d-chrom" x="40" y="34" width="720" height="18" rx="9"/>
+        <line class="d-tick" x1="40" x2="40" y1="56" y2="61"/><text class="d-muted" x="40" y="74" text-anchor="middle">0</text>
+        <line class="d-tick" x1="188.6" x2="188.6" y1="56" y2="61"/><text class="d-muted" x="188.6" y="74" text-anchor="middle">50 M</text>
+        <line class="d-tick" x1="337.3" x2="337.3" y1="56" y2="61"/><text class="d-muted" x="337.3" y="74" text-anchor="middle">100 M</text>
+        <line class="d-tick" x1="485.9" x2="485.9" y1="56" y2="61"/><text class="d-muted" x="485.9" y="74" text-anchor="middle">150 M</text>
+        <line class="d-tick" x1="634.5" x2="634.5" y1="56" y2="61"/><text class="d-muted" x="634.5" y="74" text-anchor="middle">200 M</text>
+        <polygon class="d-zoom" points="657,84 661,84 760,118 40,118"/>
+        <line class="d-zoom-line" x1="657" y1="84" x2="40" y2="118"/>
+        <line class="d-zoom-line" x1="661" y1="84" x2="760" y2="118"/>
+        <line class="d-mark" x1="659" x2="659" y1="28" y2="84"/>
+        <circle class="d-dot" cx="659" cy="43" r="5"/>
+        <text class="d-label-strong" x="672" y="24">208,248,388</text>
+
+        <rect class="d-seg" x="40" y="120" width="355" height="34" rx="4"/>
+        <rect class="d-seg" x="405" y="120" width="355" height="34" rx="4"/>
+        <rect class="d-center" x="396" y="114" width="8" height="46" rx="2"/>
+        <text class="d-label" x="217.5" y="142" text-anchor="middle">255 letters before</text>
+        <text class="d-label" x="582.5" y="142" text-anchor="middle">256 letters after</text>
+
+        <text class="d-num" x="40" y="180">208,248,133</text>
+        <text class="d-num" x="400" y="180" text-anchor="middle">208,248,388</text>
+        <text class="d-num" x="760" y="180" text-anchor="end">208,248,644</text>
+        <text class="d-muted" x="40" y="198">index 0</text>
+        <text class="d-muted" x="400" y="198" text-anchor="middle">index 255 (the mutation)</text>
+        <text class="d-muted" x="760" y="198" text-anchor="end">index 511</text>
+
+        <path class="d-brace" d="M40,214 v8 h720 v-8"/>
+        <text class="d-label" x="400" y="240" text-anchor="middle">255 + 1 + 256 = 512 letters</text>
+      </svg>
+    </div>
+  </figure>
+
+  <div class="callout">
+    <p class="ctitle">Counting from 1 vs counting from 0</p>
+    <p>Genome coordinates in a MAF file count from <strong>1</strong> (the first letter of chr2 is position 1). Python counts from <strong>0</strong>. That is why the mutation letter, which is the 256th letter of the window, is found at <code>seq[255]</code> in code.</p>
+  </div>
+
+  <h3>The same address can appear many times</h3>
+  <p>Our 144,745 mutations sit at <strong>135,437 different addresses</strong>. <strong>7,860 addresses</strong> are mutated in more than one patient. These "hotspots" are often the most important cancer mutations, like PIK3CA H1047R (121 patients) and IDH1 R132H (23 patients). Every patient's copy becomes its own (identical) window.</p>
+</section>
+
+<section id="window">
+  <h2><span class="badge">Lesson 2</span>From coordinate to a 512 bp DNA sequence</h2>
+  <p><strong>bp</strong> means <em>base pair</em>: one DNA letter. Script <code>03_fetch_windows.py</code> turns each address into 512 letters in three steps.</p>
+
+  <h3>Step 1: compute the window edges</h3>
+  <div class="formula">
+    <div class="box"><div class="t">Start of window</div><div class="e">start − 255</div><div class="r">208,248,133</div></div>
+    <div class="box"><div class="t">End of window</div><div class="e">start + 256</div><div class="r">208,248,644</div></div>
+    <div class="box"><div class="t">Length (both ends included)</div><div class="e">644 − 133 + 1</div><div class="r">512 letters</div></div>
+  </div>
+
+  <h3>Step 2: ask the reference genome for those letters</h3>
+  <p>The script sends one web request per mutation to the Ensembl genome database:</p>
+<pre class="block">GET https://rest.ensembl.org/sequence/region/human/<span class="hl">2:208248133..208248644:1</span>
+                                               <span class="c">chr  from        to       strand (+)</span></pre>
+  <p>(The matched-normal stage later uses a downloaded copy of the same genome, <code>GRCh38_no_alt.fna</code>, which is much faster.)</p>
+
+  <h3>Step 3: store the result</h3>
+  <p>The real IDH1 R132H window from our file <code>sequences/TCGA-GBM_windows.jsonl.gz</code>, 64 letters per row, with the genome position of each row's first letter:</p>
+  <div class="window-grid" id="windowGrid" aria-label="The 512-letter IDH1 window, with the centre letter C at position 208,248,388 highlighted"></div>
+  <p>And the record that holds it (sequence shortened):</p>
+<pre class="block">{"variant_id": "chr2:208248388:C&gt;T@TCGA-06-A7TL",
+ "project": "TCGA-GBM", "case_id": "TCGA-06-A7TL",
+ "chromosome": "chr2", "start": 208248388,
+ "ref": "C", "alt": "T", "variant_type": "SNP", "gene": "IDH1",
+ "seq": "ACAGCATGTTTGAAAAAAAATGTGTTGAGATGGACG…GGCATCACGATTCTC",   <span class="c">← 512 letters</span>
+ "label": 1}</pre>
+
+  <div class="key">
+    <p class="ctitle">The most important fact on this page</p>
+    <p>The window contains the <strong>normal (reference) letter</strong> at the centre, <strong>not the tumour letter</strong>. Look closely at the centre of the IDH1 window:</p>
+    <div class="compare">
+      <div class="lbl"><b>What the model sees</b>reference genome</div>
+      <div class="dna-strip"><span class="ctx">…CCATAAGCATGA</span><span class="center">C</span><span class="ctx">GACCTATGATG…</span></div>
+      <div class="lbl"><b>What the tumour has</b>not used</div>
+      <div class="dna-strip"><span class="ctx">…CCATAAGCATGA</span><span class="center">T</span><span class="ctx">GACCTATGATG…</span></div>
+    </div>
+    <p>We checked all 53,164 single-letter GBM mutations: in <strong>every one</strong> the centre letter equals the reference letter. So the model never sees the mutation itself. It learns <strong>"what does the DNA around a place that gets mutated in cancer look like?"</strong>, not "is this DNA mutated?".</p>
+  </div>
+
+  <h3>Deletions and insertions</h3>
+  <p>The same rule is used for all variant types: the window is centred on <code>Start_Position</code>. For a deletion such as <code>TGGAG → –</code> at chr2:119,900,744, the centre letter is the first deleted letter, and the window still shows the normal, undeleted DNA.</p>
+</section>
+
+<section id="negatives">
+  <h2><span class="badge">Lesson 2</span>The normal windows (label 0)</h2>
+  <p>A classifier needs examples of both classes. The "normal" windows are <strong>also real reference DNA</strong>, cut from positions that our script <code>04c_generate_negatives_matched.py</code> chooses with <code>bedtools shuffle</code>. For each cancer window it looks for a partner that is:</p>
+  <ul>
+    <li>on the <strong>same chromosome</strong>,</li>
+    <li>within <strong>±0.03 GC content</strong> (fraction of G and C letters),</li>
+    <li>at least <strong>512 letters away</strong> from any TCGA mutation.</li>
+  </ul>
+  <p>A real record from <code>sequences/normals_windows_matched.jsonl.gz</code>, paired with a breast-cancer deletion:</p>
+<pre class="block">{"variant_id": "chr1:45115275:matched",
+ "paired_positive_id": "chr1:1625276:CCCTCCGCAGGCAAGCCGGCGGAG&gt;-@TCGA-A1-A0SO",
+ "project": "NORMAL", "chromosome": "chr1", "start": 45115275,
+ "variant_type": "normal_matched", "matched_gc": 0.666,
+ "seq": "AATGGAGTCTCCCATGTCCACCTCTTTCCACACAGACACAGTAACAATCCGA…",   <span class="c">← 512 letters</span>
+ "label": 0}</pre>
+  <p>Partners were found for 139,260 of the 144,745 cancer windows (96.2%). An older file, <code>normals_windows.jsonl.gz</code>, holds 144,745 <em>random</em> normal windows; it was the unfair first version and is not used for the paper results.</p>
+
+  <h3>What the model finally receives</h3>
+  <p>Stage 5 and the split step write three CSV files. Each row has only three columns, and the model only ever reads the first one:</p>
+<pre class="block">sequence,label,chrom
+TTCAGAGCATCTAGACCCCAGGAATCCTGACCTCTGACCCCTGTCCCCAGCCTTATCATCC…,1,chr19
+<span class="c">  ↑ 512 letters (model input)                                   ↑ answer  ↑ used only for splitting</span></pre>
+</section>
+
+<!-- ================= REAL OR CREATED ================= -->
+<section id="real">
+  <h2>Is the data real or created?</h2>
+  <div class="rv">
+    <div class="card"><span class="tag">Real measurement</span><p class="h">Mutation positions</p><p>Found by sequencing tumours of 1,339 real patients, then published by TCGA.</p></div>
+    <div class="card"><span class="tag">Real DNA</span><p class="h">The 512 letters</p><p>Cut from the human reference genome GRCh38. Real human DNA, but a standard reference, not each patient's own genome.</p></div>
+    <div class="card"><span class="tag">Chosen by us</span><p class="h">Normal positions and labels</p><p>Our matching algorithm picks where normal windows come from, and we assign label 1 or 0.</p></div>
+  </div>
+  <p><strong>No DNA sequence in this project is invented or simulated.</strong> The dataset is <em>constructed</em> from real sources, and the construction choices (window size, centring, matching rules, splits) are ours. That is why the paper has to explain them carefully.</p>
+  <div class="callout">
+    <p class="ctitle">What label 0 really means</p>
+    <p>Label 0 does not mean "this DNA can never mutate in cancer". It means "no mutation was recorded here in these 1,339 patients, and the spot is at least 512 letters from any recorded one". Some normal windows may be mutated in other patients we never saw.</p>
+  </div>
+</section>
+
+<!-- ================= NOTES ================= -->
+<section id="notes">
+  <h2>Notes for the paper</h2>
+  <p>Preparing this lesson turned up two points worth fixing in <code>reports/mamba_dna_paper_v3.md</code>:</p>
+  <ol>
+    <li><strong>Not only single-letter mutations.</strong> Section 2.1 says windows were built "for each somatic single-nucleotide variant", but the data also contains 5,355 deletions, 2,003 insertions and 4 ONPs (about 5%). Either reword the text to "somatic variants (SNVs and small indels)" or filter to SNPs and retrain.</li>
+    <li><strong>Describe the task precisely.</strong> Since windows hold the reference letter, the task is "recognising the sequence context of cancer mutation sites", not "detecting mutated DNA". Saying this explicitly will prevent reviewer confusion.</li>
+  </ol>
+</section>
+
+<!-- ================= QUIZ ================= -->
+<section id="quiz">
+  <h2>Check yourself</h2>
+  <details class="quiz"><summary>What is one row of a MAF file?</summary><p class="ans">One somatic mutation found in one tumour sample: its gene, address, letters, type, effect and patient barcode.</p></details>
+  <details class="quiz"><summary>How do we know a mutation is somatic and not inherited?</summary><p class="ans">The tumour DNA is compared with the same patient's normal DNA (blood). Only changes missing from the normal sample are kept.</p></details>
+  <details class="quiz"><summary>A mutation is at chr17:7,673,796. Which genome positions does its window cover?</summary><p class="ans">7,673,796 − 255 = 7,673,541 to 7,673,796 + 256 = 7,674,052 (512 letters).</p></details>
+  <details class="quiz"><summary>At which Python index is the mutation letter in the window, and which letter is it?</summary><p class="ans">Index 255. It is the reference (normal) letter, not the tumour letter.</p></details>
+  <details class="quiz"><summary>Why can't we use random genome windows as normals?</summary><p class="ans">Cancer windows come from exome sequencing of genes, which are GC-rich. Random windows are GC-poor, so a model could separate the classes by GC content alone (difference +0.092) without learning anything about cancer. Matching on GC and chromosome removes this shortcut.</p></details>
+  <details class="quiz"><summary>Is any of the data synthetic?</summary><p class="ans">No. Positions are real patient measurements, letters are real reference-genome DNA. Only the selection of normal positions and the labels are our design choices.</p></details>
+</section>
+
+<!-- ================= NEXT ================= -->
+<section id="next">
+  <h2>Next lesson: DNA tokenization</h2>
+  <div class="next">
+    <p>Mamba cannot read letters; it reads numbers. In the next lesson we study how the computer turns the 512 letters A, T, C and G into a list of numerical <strong>tokens</strong>, and why different models (Mamba, Caduceus, Basset) do it differently.</p>
+    <div class="tokens" aria-label="Preview: letters become numbers">
+      <span>G</span><span>C</span><span>A</span><span>T</span><span>G</span><span>A</span><span class="arrow">→</span><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span><span>?</span>
+    </div>
+  </div>
+</section>
+
+<footer>Lessons 1–2 of the Mamba-DNA project series. All numbers and examples come from the project files <code>mafs/</code>, <code>variants/</code>, <code>sequences/</code> and <code>dataset/splits/</code> (checked 2026-12-14).</footer>
+</main>
+</div>
+
+<script>
+(function () {
+  /* theme toggle */
+  var root = document.documentElement, btn = document.getElementById('themeBtn');
+  function cur() { return root.getAttribute('data-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'); }
+  function label() { btn.textContent = cur() === 'dark' ? 'Light theme' : 'Dark theme'; }
+  try { var s = localStorage.getItem('lesson-theme'); if (s) root.setAttribute('data-theme', s); } catch (e) {}
+  label();
+  btn.addEventListener('click', function () {
+    var n = cur() === 'dark' ? 'light' : 'dark'; root.setAttribute('data-theme', n);
+    try { localStorage.setItem('lesson-theme', n); } catch (e) {} label();
+  });
+
+  /* active contents link */
+  var links = [].slice.call(document.querySelectorAll('nav.toc a')), byId = {};
+  links.forEach(function (a) { byId[a.getAttribute('href').slice(1)] = a; });
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        if (e.isIntersecting) { links.forEach(function (a) { a.classList.remove('active'); }); var a = byId[e.target.id]; if (a) a.classList.add('active'); }
+      });
+    }, { rootMargin: '-10% 0px -80% 0px' });
+    document.querySelectorAll('main section').forEach(function (s) { io.observe(s); });
+  }
+
+  /* the real IDH1 R132H window (sequences/TCGA-GBM_windows.jsonl.gz) */
+  var seq = 'ACAGCATGTTTGAAAAAAAATGTGTTGAGATGGACGCCTATTTGTAAGTTTATTTGTATTTGCCTTTAGCTAAATGTGTGTAAATATACAGTTATACATATATGCATTTCTCAATTTCATACCTTGCTTAATGGGTGTAGATACCAAAAGATAAGAATAAAACACATACAAGTTGGAAATTTCTGGGCCATGAAAAAAAAAACATGCAAAATCACATTATTGCCAACATGACTTACTTGATCCCCATAAGCATGACGACCTATGATGATAGGTTTTACCCATCCACTCACAAGCCGGGGGATATTTTTGCAGATAATGGCTTCTCTGAAGACCGTGCCACCCAGAATATTTCGTATGGTGCCATTTGGTGATTTCCACATTTGTTTCAACTTGAACTCCTCAACCCTCTTCTCATCAGGAGTGATAGTGGCACATTTGACGCCAACATTATGCTTCTTTATAGCTTCTGCAGCATCCTTGGTGACTTGGTCGTTGGTGGCATCACGATTCTC';
+  var start = 208248133, centre = 255, html = '';
+  for (var r = 0; r < seq.length; r += 64) {
+    html += '<div class="row"><span class="pos">' + (start + r).toLocaleString('en-US') + '</span>';
+    for (var g = r; g < r + 64; g += 8) {
+      var chunk = '';
+      for (var i = g; i < g + 8; i++) chunk += (i === centre) ? '<span class="center" title="208,248,388: reference C (tumour has T)">' + seq[i] + '</span>' : seq[i];
+      html += '<span class="grp">' + chunk + '</span>';
+    }
+    html += '</div>';
+  }
+  document.getElementById('windowGrid').innerHTML = html;
+})();
+</script>
+</body>
+</html>

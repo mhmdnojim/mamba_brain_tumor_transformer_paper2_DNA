@@ -1,0 +1,68 @@
+{
+  "n_test": 15803,
+  "region_composition": {
+    "exon": {
+      "positives_pct": 99.22,
+      "negatives_pct": 15.66,
+      "auroc_flag_alone": 0.9178
+    },
+    "cds": {
+      "positives_pct": 97.44,
+      "negatives_pct": 3.71,
+      "auroc_flag_alone": 0.9687
+    },
+    "pc_exon": {
+      "positives_pct": 97.6,
+      "negatives_pct": 12.19,
+      "auroc_flag_alone": 0.927
+    },
+    "gene": {
+      "positives_pct": 100.0,
+      "negatives_pct": 73.33,
+      "auroc_flag_alone": 0.6333
+    }
+  },
+  "annotation_only": {
+    "combined_score_auroc": 0.9767
+  },
+  "models": {
+    "basset_small": {
+      "auroc_full": 0.9446,
+      "auroc_within_cds": 0.6629,
+      "auroc_within_exon": 0.8565,
+      "auroc_outside_cds": 0.9006,
+      "score_predicts_cds_all": 0.9461,
+      "score_predicts_cds_negatives_only": 0.905,
+      "per_chromosome": {
+        "chr19": {
+          "auroc_full": 0.9426,
+          "auroc_within_cds": 0.6647
+        },
+        "chr22": {
+          "auroc_full": 0.9492,
+          "auroc_within_cds": 0.6538
+        }
+      },
+      "drop_full_minus_within_cds": 0.2817
+    },
+    "basset_full": {
+      "auroc_full": 0.9427,
+      "auroc_within_cds": 0.654,
+      "auroc_within_exon": 0.8497,
+      "auroc_outside_cds": 0.893,
+      "score_predicts_cds_all": 0.9457,
+      "score_predicts_cds_negatives_only": 0.9101,
+      "per_chromosome": {
+        "chr19": {
+          "auroc_full": 0.9417,
+          "auroc_within_cds": 0.6518
+        },
+        "chr22": {
+          "auroc_full": 0.945,
+          "auroc_within_cds": 0.6596
+        }
+      },
+      "drop_full_minus_within_cds": 0.2887
+    }
+  }
+}

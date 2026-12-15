@@ -1,0 +1,51 @@
+{
+  "model": "Mamba-1, d_model=256, n_layer=8, 3.51M params",
+  "training_setup": {
+    "data": "TCGA-BRCA (89,568) + TCGA-GBM (55,177) somatic mutations, 512bp windows",
+    "negatives": "bedtools shuffle, GC+-0.03 + chromosome matching, 96.2% coverage",
+    "split": "chromosome-disjoint: train=251,347 / val=13,258 / test=15,803",
+    "test_chroms": [
+      "chr19",
+      "chr22"
+    ],
+    "val_chroms": [
+      "chr8",
+      "chr21"
+    ],
+    "max_steps": 50000,
+    "best_val_step": 40000,
+    "best_val_auc": 0.9647
+  },
+  "test_results": {
+    "overall_auc": 0.9479,
+    "overall_acc": 0.8651,
+    "overall_f1": 0.8565,
+    "overall_precision": 0.9147,
+    "overall_recall": 0.8052,
+    "per_chromosome": {
+      "chr19": {
+        "auc": 0.9449,
+        "n": 11104,
+        "cancer_frac": 0.5
+      },
+      "chr22": {
+        "auc": 0.9546,
+        "n": 4699,
+        "cancer_frac": 0.5
+      }
+    },
+    "chr19_chr22_gap": 0.0097
+  },
+  "diagnostics_before_matching": {
+    "gc_delta": 0.0916,
+    "chrom_chi2_p": 0.0,
+    "severity": "HIGH"
+  },
+  "diagnostics_after_matching": {
+    "gc_delta": 0.0061,
+    "chrom_chi2_p": 3.07e-159,
+    "severity": "LOW (GC), HIGH residual (chr19 +2.3%) but defended by per-chromosome AUC",
+    "cpg_ratio": 1.28,
+    "note": "CpG enrichment preserved as biological signal"
+  }
+}
