@@ -12,7 +12,7 @@ Two stages, both run by default:
   1. SCORE    build each model from its checkpoint, score dataset/splits/test.csv,
               save probabilities to reports/<model>_test_probs.npy  (needs a GPU for
               Mamba / HyenaDNA / Caduceus / Hybrid; Basset runs on CPU)
-  2. ANALYSE  read those .npy files plus test_region_flags.csv and report
+  2. ANALYSE  use only predictions from this run plus test_region_flags.csv and report
               full-test vs within-stratum AUROC; writes reports/region_shortcut_results.json
 
 Stage 2 needs only numpy + sklearn, so once the .npy files exist the analysis can be
@@ -21,20 +21,21 @@ re-run anywhere, including this laptop.
 Typical use in Colab:
     python diagnostics/region_shortcut/eval_region_strata.py \
         --root /content/work \
-        --hyena_dir /content/work/hyena-dna \
+        --hyena_dir /content/work/hyena-dna-lib \
         --caduceus_dir /content/work/caduceus-lib \
         --ckpt_dir /content/drive/MyDrive/Mamba-DNA-1
 
-Analysis only (no GPU, no model loading):
+Analysis only (no GPU, no model loading). Use only with arrays known to match
+the exact test row order and model. Legacy .npy files lack this metadata.
     python diagnostics/region_shortcut/eval_region_strata.py --no-score
 
-Each model is rebuilt from the training script that produced it. If a checkpoint was
-written by a *different* version of that script (it happens when a script is edited
-inside Colab and not committed), the strict state-dict load fails with a clear message
-and that model is skipped — no silently wrong numbers. Point --script_<model> at the
-version that actually trained it to fix that.
+Scoring always recomputes probabilities. Use --overwrite to replace saved arrays.
+Point --script_<model> at the script that trained the checkpoint. Strict loading
+checks the weights but cannot detect every change in model behavior or token IDs.
 """
+import csv
 import os
+import re
 import sys
 import json
 import argparse
@@ -73,10 +74,10 @@ def parse_args():
     p.add_argument("--flags", default=FLAGS_CSV)
     p.add_argument("--batch_size", type=int, default=64)
     p.add_argument("--device", default=None)
-    p.add_argument("--hyena_dir", default="/content/work/hyena-dna")
+    p.add_argument("--hyena_dir", default="/content/work/hyena-dna-lib")
     p.add_argument("--caduceus_dir", default="/content/work/caduceus-lib")
     p.add_argument("--overwrite", action="store_true",
-                   help="re-score models that already have a .npy file")
+                   help="replace existing .npy files with fresh scores")
     for m in MODELS:
         p.add_argument(f"--ckpt_{m}", default=None, help=f"explicit checkpoint for {m}")
         p.add_argument(f"--script_{m}", default=None, help=f"explicit training script for {m}")
@@ -120,6 +121,19 @@ def find_ckpt(folder, override=None):
 def ckpt_args(ckpt):
     a = ckpt.get("args", ckpt.get("config", {}))
     return vars(a) if hasattr(a, "__dict__") else dict(a or {})
+
+
+def check_step(path, ckpt):
+    match = re.search(r"(?:^|_)step_?(\d+)(?:_|\.pt$)", os.path.basename(path))
+    if match and ckpt.get("step") != int(match[1]):
+        raise ValueError(f"filename says step {match[1]}, checkpoint says {ckpt.get('step')}")
+
+
+def check_probs(probs, labels):
+    if (not isinstance(probs, np.ndarray) or probs.shape != labels.shape
+            or probs.dtype.kind not in "iuf" or not np.isfinite(probs).all()
+            or np.any((probs < 0) | (probs > 1))):
+        raise ValueError(f"expected {len(labels)} finite probabilities in [0, 1]")
 
 
 def embedding_rows(state_dict):
@@ -205,12 +219,14 @@ def build_hybrid(args, root, ckpt, test_csv, _):
     path = args.script_hybrid or os.path.join(root, "hybrid/train_hybrid.py")
     mod = load_module(path, "rs_train_hybrid")
     a = ckpt_args(ckpt)
+    # Readout settings can change predictions without changing state-dict shapes.
+    options = {k: a[k] for k in ("pooling", "rc_average", "no_attention") if k in a}
     model = mod.HybridClassifier(
         vocab_size=mod.VOCAB_SIZE,
         d_model=a.get("d_model", 256), n_mamba=a.get("n_mamba", 8),
         attn_pos=a.get("attn_pos", 4), attn_heads=a.get("attn_heads", 8),
         num_classes=a.get("num_classes", 2),
-        attn_dropout=a.get("attn_dropout", 0.1))
+        attn_dropout=a.get("attn_dropout", 0.1), **options)
     return model, mod.HybridDataset(test_csv, a.get("seq_len", 512)), mod.VOCAB_SIZE
 
 
@@ -225,27 +241,26 @@ BUILDERS = {
 #  stage 1 — score
 # ─────────────────────────────────────────────────────────────────────────────
 def score_model(name, args, root, ckpt_root, probs_dir, labels):
-    import torch
-    from torch.utils.data import DataLoader
-
     out_npy = os.path.join(probs_dir, f"{name}_test_probs.npy")
-    if os.path.exists(out_npy) and not args.overwrite:
-        print(f"  [{name}] probabilities already saved, skipping (use --overwrite to redo)")
-        return True
-
     folder = os.path.join(ckpt_root, MODELS[name][1])
     ckpt_path = find_ckpt(folder, args.__dict__[f"ckpt_{name}"])
     if ckpt_path is None or not os.path.exists(ckpt_path):
         print(f"  [{name}] SKIP: no checkpoint in {folder}")
-        return False
+        return None
 
-    device = args.device or ("cuda" if torch.cuda.is_available() else "cpu")
     test_csv = os.path.join(root, "dataset", "splits", "test.csv")
     print(f"\n  [{name}] {os.path.basename(ckpt_path)}")
     try:
+        import torch
+        from torch.utils.data import DataLoader
+
+        device = args.device or ("cuda" if torch.cuda.is_available() else "cpu")
         ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+        check_step(ckpt_path, ckpt)
         print(f"         trained to step {ckpt.get('step')}")
         model, dataset, vocab = BUILDERS[name](args, root, ckpt, test_csv, name)
+        if not np.array_equal(dataset.labels, labels):
+            raise ValueError("dataset labels disagree with test_region_flags.csv")
         check_vocab(name, ckpt["model"], vocab)
         model.load_state_dict(ckpt["model"])          # strict: catches any mismatch
         n_par = sum(p.numel() for p in model.parameters())
@@ -260,35 +275,53 @@ def score_model(name, args, root, ckpt_root, probs_dir, labels):
                 logits = model(x)
                 probs.append(torch.softmax(logits.float(), dim=-1)[:, 1].cpu().numpy())
         probs = np.concatenate(probs)
+        check_probs(probs, labels)
     except Exception as exc:                           # noqa: BLE001 - report and continue
         print(f"         FAILED: {type(exc).__name__}: {exc}")
-        return False
+        return None
 
-    ds_labels = np.asarray(getattr(dataset, "labels", labels), dtype=int)
-    if len(probs) != len(labels) or not np.array_equal(ds_labels, labels):
-        print("         FAILED: dataset rows do not line up with test_region_flags.csv")
-        return False
-
+    if os.path.exists(out_npy) and not args.overwrite:
+        print(f"         using fresh scores in memory, preserving {out_npy} (use --overwrite to replace)")
+        return probs
     os.makedirs(probs_dir, exist_ok=True)
     np.save(out_npy, probs)
     print(f"         saved {out_npy}")
-    return True
+    return probs
 
 
 # ─────────────────────────────────────────────────────────────────────────────
 #  stage 2 — analyse
 # ─────────────────────────────────────────────────────────────────────────────
 def read_flags(path):
-    import csv as _csv
     cols = {k: [] for k in ("chrom", "label", "in_cds", "in_exon", "in_pc_exon", "in_gene")}
     with open(path, newline="") as f:
-        for r in _csv.DictReader(f):
+        for i, r in enumerate(csv.DictReader(f)):
+            if int(r.get("idx", i)) != i:
+                raise ValueError(f"unexpected flags index at row {i}")
             cols["chrom"].append(r["chrom"])
             for k in ("label", "in_cds", "in_exon", "in_pc_exon", "in_gene"):
+                if r[k] not in ("0", "1"):
+                    raise ValueError(f"invalid {k} at flags row {i}")
                 cols[k].append(int(r[k]))
+    if not cols["label"]:
+        raise ValueError("empty region flags")
     out = {k: np.asarray(v) for k, v in cols.items() if k != "chrom"}
     out["chrom"] = np.asarray(cols["chrom"])
     return out
+
+
+def check_split(path, flags):
+    # The original split contains no position or unique ID. This catches changes
+    # in label/chromosome order but cannot detect a swap within the same group.
+    n = len(flags["label"])
+    with open(path, newline="") as f:
+        rows = list(csv.DictReader(f))
+    if len(rows) != n:
+        raise ValueError(f"test split has {len(rows)} rows, flags have {n}")
+    for i, row in enumerate(rows):
+        if (int(row["label"]) != flags["label"][i]
+                or row.get("chrom", row.get("chromosome")) != flags["chrom"][i]):
+            raise ValueError(f"test split and flags disagree at row {i}")
 
 
 def auc(y, s):
@@ -332,7 +365,7 @@ def analyse(flags, probs, out_path):
           f"{int(y[out_cds].sum())} pos / {int((1 - y[out_cds]).sum())} neg")
 
     if not probs:
-        print("\n  no model probability files found - run with scoring enabled")
+        print("\n  No valid model probabilities available for this analysis.")
     else:
         print("\n" + "=" * 78)
         print("  MODEL AUROC, FULL TEST vs WITHIN REGION STRATA")
@@ -368,11 +401,10 @@ def analyse(flags, probs, out_path):
             print(f"  {name:<16}{row['score_predicts_cds_all']:>24.4f}"
                   f"{row['score_predicts_cds_negatives_only']:>20.4f}")
 
-        print("\n  How to read this: 'in CDS' holds the region fixed, so a model that")
-        print("  learned real sequence biology keeps a high AUROC there. A large drop")
-        print("  means the model was mostly separating coding from non-coding DNA.")
+        print("\n  A drop within CDS is consistent with a coding-region shortcut.")
+        print("  This subset also changes the mix of sites, so the drop alone cannot establish causality.")
 
-    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
     with open(out_path, "w") as f:
         json.dump(results, f, indent=2)
     print(f"\n  saved {out_path}")
@@ -391,6 +423,9 @@ def main():
         raise SystemExit(f"missing {args.flags}\nGenerate it first:\n"
                          f"  python {os.path.join(HERE, 'make_region_flags.py')} --root {root}")
     flags = read_flags(args.flags)
+    test_csv = os.path.join(root, "dataset", "splits", "test.csv")
+    if args.score or os.path.exists(test_csv):
+        check_split(test_csv, flags)
     labels = flags["label"]
     print(f"test windows: {len(labels):,}  "
           f"({int(labels.sum()):,} cancer / {int((1 - labels).sum()):,} normal)")
@@ -400,21 +435,29 @@ def main():
     if bad:
         raise SystemExit(f"unknown model(s): {bad}. Known: {list(MODELS)}")
 
+    probs = {}
     if args.score:
         print("\nSCORING MODELS")
         for name in names:
-            score_model(name, args, root, ckpt_root, probs_dir, labels)
-
-    probs = {}
-    for name in names:
-        p = os.path.join(probs_dir, f"{name}_test_probs.npy")
-        if os.path.exists(p):
-            arr = np.load(p)
-            if len(arr) == len(labels):
+            arr = score_model(name, args, root, ckpt_root, probs_dir, labels)
+            if arr is not None:
                 probs[name] = arr
-            else:
-                print(f"  ignoring {p}: {len(arr)} rows, expected {len(labels)}")
+    else:
+        print("WARNING: --no-score uses saved arrays without verifying their checkpoint or exact row order.")
+        for name in names:
+            p = os.path.join(probs_dir, f"{name}_test_probs.npy")
+            if not os.path.exists(p):
+                continue
+            try:
+                arr = np.load(p, allow_pickle=False)
+                check_probs(arr, labels)
+            except (OSError, EOFError, ValueError) as exc:
+                print(f"  ignoring {p}: {exc}")
+                continue
+            probs[name] = arr
     analyse(flags, probs, out_path)
+    if args.score and not probs:
+        raise SystemExit("No model was scored successfully. Check the errors above.")
 
 
 if __name__ == "__main__":

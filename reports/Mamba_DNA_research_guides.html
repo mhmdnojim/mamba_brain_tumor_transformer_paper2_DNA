@@ -1,0 +1,438 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mamba-DNA | Paper comparison and research guides</title><style>*{box-sizing:border-box}html{scroll-padding-top:20px}body{margin:0;background:#f5f6f2;color:#192f39;font:17px/1.65 system-ui,sans-serif}main{max-width:1270px;margin:auto;display:grid;grid-template-columns:270px minmax(0,1fr);gap:42px;padding:36px 28px}nav{position:sticky;top:20px;max-height:94vh;overflow:auto;align-self:start;padding:0 16px 24px 0;font-size:13px}nav a{display:block;padding:4px 0 4px 19px;text-decoration:none;color:#425861;line-height:1.4}nav a:hover,a:hover{color:#ad4a20;text-decoration:underline}.major{font-weight:750;color:#075e59;padding:16px 0 6px;font-size:15px}header,article{padding:clamp(22px,4vw,52px);border-radius:16px;margin-bottom:24px;background:white;border:1px solid #dde5e1}header{background:#113947;color:white}header small{color:#91e5ce}small{font:bold 12px system-ui;letter-spacing:1.5px;color:#076c60}h1,h2,h3,.title{line-height:1.22;letter-spacing:-.025em}h1,.title{font: bold clamp(29px,4vw,43px)/1.14 Georgia,serif;margin:16px 0}h2{font-size:24px;margin-top:38px;padding-top:20px;border-top:1px solid #dfe6df}h3{font-size:20px}section{min-width:0}a{color:#07675d;overflow-wrap:anywhere}li{margin-bottom:10px}.scroll,pre{overflow:auto}table{border-collapse:collapse;width:100%;font-size:15px;line-height:1.5}th,td{padding:12px;text-align:left;vertical-align:top;border-bottom:1px solid #d8e2df}th{background:#154651;color:white}tr:nth-child(even){background:#f1f7f5}code{font-size:.87em;overflow-wrap:anywhere;background:#edf3f1}pre{padding:12px;background:#edf3f1;white-space:pre-wrap}button{background:#b5efdd;color:#143743;border:none;border-radius:6px;font-weight:bold;padding:11px 16px;cursor:pointer}@media(max-width:840px){main{display:block;padding:12px}nav{position:static;max-height:none;padding:10px}nav a:not(.major){display:none}table{min-width:520px}}@media print{body{font:10.5pt/1.45 Georgia;color:black;background:white}main{display:block;padding:0}nav,button{display:none}article,header{border:0;padding:0;color:black;background:white}article+article{break-before:page}h1,h2,h3{break-after:avoid}tr{break-inside:avoid}table{min-width:0;font-size:9pt}th,td{color:black;padding:6px;border:1px solid #aaa}.scroll{overflow:visible}header small{color:black}}</style></head><body><main><nav><small>CONTENTS</small><a class="major" href="#comparison">01 &nbsp; Paper comparison</a><a href="#comparison0">Editorial assessment</a><a href="#comparison1">Comparison of methods</a><a href="#comparison2">A comparison that would strengthen your paper</a><a href="#comparison3">Manuscript structure and figures</a><a href="#comparison4">Suggested replacement text for the current Results</a><a href="#comparison5">Revisions to supervisor draft v5</a><a class="major" href="#review">02 &nbsp; Q1 readiness</a><a href="#review0">The most important result</a><a href="#review1">What the project supports</a><a href="#review2">The next study</a><a href="#review3">Scope and audit trail</a><a class="major" href="#plan">03 &nbsp; Hybrid experiments</a><a href="#plan0">Evaluation design</a><a href="#plan1">Model comparisons</a><a href="#plan2">Run and verify</a><a class="major" href="#results">04 &nbsp; Region diagnostics</a><a href="#results0">1. Region composition of the test set (window centre base)</a><a href="#results1">2. Does a trained model use the shortcut? (Basset, local CPU)</a><a href="#results2">Cause</a><a href="#results3">How to re-run this (added 2026-12-15)</a></nav><section><header><small>MAMBA-DNA &nbsp; / &nbsp; RESEARCH GUIDES</small><div class="title">From benchmark to manuscript</div><p>Compare your study with Feng et al., review the evidence for submission, and plan the Hybrid experiments. The final guide contains the original region diagnostics and historical run instructions. Use the updated notebook for current execution steps.</p><button onclick="window.print()">Print or save as PDF</button></header><article id="comparison"><small>GUIDE 01 &nbsp; / &nbsp; PAPER COMPARISON</small><h1>What the Feng et al. benchmark offers the Mamba-DNA study</h1>
+<p>This review compares the supplied <a href="https://doi.org/10.1038/s41467-025-65823-8">Feng et al. article</a> in <em>Nature Communications</em> with the 19-page supervisor draft v5 and the subsequent local diagnostics. Page numbers refer to the supplied PDFs. The recommendations below are proposed work. The current results are identified separately.</p>
+<h2 id="comparison0">Editorial assessment</h2>
+<p>Feng et al. ask which pretrained representations transfer across tasks and how researchers should extract them. Their most transferable decision comes early in the Results. They test the choice of pooling before interpreting model rankings. That decision could change a reader's analysis even if the reader never uses the top-ranked model.</p>
+<p>Your study has an analogous decision with larger consequences for interpretation. Which genomic locations count as plausible controls for a recorded somatic site? Lead with the evidence that this choice matters. Then test whether a position-aware Hybrid adds information after controlling for genomic location and simple sequence composition.</p>
+<p><strong>Suggested title</strong> — <em>How control-site selection affects DNA sequence benchmarks for somatic mutation sites in breast cancer and glioblastoma</em></p>
+<h2 id="comparison1">Comparison of methods</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Question</th>
+<th>Feng et al.</th>
+<th>Your evidence and recommended adaptation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What is evaluated?</td>
+<td>Five pretrained models across 57 sequence classification datasets, plus expression, variant effects and TAD analysis (pp. 1–2).</td>
+<td>Your v5 uses one pooled BRCA/GBM task. Report both cohorts separately with cohort-appropriate controls. Distinguish these analyses from independent external validation.</td>
+</tr>
+<tr>
+<td>What is learned?</td>
+<td>Classification uses frozen features and a supervised downstream classifier. They examine several classifiers and use random forests extensively (pp. 3, 9, 13).</td>
+<td>Your encoders train end to end. Keep this as the main comparison. A separate frozen-embedding panel with a common classifier would address transfer. Give the two regimes distinct labels.</td>
+</tr>
+<tr>
+<td>What does pooling test?</td>
+<td>Mean, maximum and summary-token pooling. Mean significantly beats both alternatives on 35 of 52 binary tasks for HyenaDNA and 37 for Caduceus-Ph (p. 2).</td>
+<td>Preserve the mean baseline. A center position carries a known coordinate and has a different function from a summary token. Compare center, mean, equal blend and learned gate. Add max pooling if directly testing their pooling pattern. Your Caduceus-PS differs from their Ph variant.</td>
+</tr>
+<tr>
+<td>How are splits chosen?</td>
+<td>Many sequence datasets use 70/30 random splits. Incomplete coordinates prevent uniform chromosome holdouts (p. 13). The variant analysis uses three outer chromosome groups and four inner chromosome folds (p. 14).</td>
+<td>Retain chromosome separation. Rotate outer chromosome groups for the main comparison. Use a fixed inner validation group for costly runs if full nesting is impractical. Disclose this simplification.</td>
+</tr>
+<tr>
+<td>What do the labels mean?</td>
+<td>Their variant analysis uses alternate-minus-reference embeddings. QTL controls are matched to plausible alternatives (pp. 13–14).</td>
+<td>You classify reference windows centered on reported sites versus sampled locations. Report this endpoint explicitly. Allele-effect prediction would require a different research question and corresponding labels.</td>
+</tr>
+<tr>
+<td>How is uncertainty handled?</td>
+<td>Paired AUROCs are compared with DeLong tests at 0.01 in the classification analysis (p. 13).</td>
+<td>Repeated and overlapping windows create dependence. Use paired genomic-block resampling, preserve matching groups where appropriate, and report seed variation separately. Predefine the primary comparison and adjust secondary tests for multiplicity.</td>
+</tr>
+<tr>
+<td>What is the cost?</td>
+<td>Figure 4 reports embedding time across lengths at a fixed batch size and GPU (pp. 9, 15).</td>
+<td>At 512 bp report training GPU-hours, peak memory, examples per second and inference latency with hardware, precision and batch size. Include both passes for strand averaging.</td>
+</tr>
+<tr>
+<td>Can readers reproduce it?</td>
+<td>The authors share processed datasets with a stated exception, methods, supplementary details and code (p. 15).</td>
+<td>Provide split manifests, versioned input identifiers, exact settings, tokenizer, seeds and predictions linked to row IDs where permitted. Verify reproduction from a clean checkout.</td>
+</tr>
+</tbody>
+</table></div>
+<h3>Where the published study has limits</h3>
+<p>The classification datasets differ in how controls were generated. A broad benchmark can reveal patterns across those datasets while leaving the reason for a specific score uncertain. Random splits also answer a different generalization question from predicting unseen chromosomes. A common downstream classifier improves consistency but measures what that classifier can extract. An end-to-end CNN and a frozen encoder receive different opportunities to adapt. The authors discuss these limitations on pp. 9–10 and 12–13. Their results support mean pooling as a credible baseline in your study. Whether it is optimal for a centered site remains open.</p>
+<h2 id="comparison2">A comparison that would strengthen your paper</h2>
+<p>Keep the same eligible positive sites and chromosome partitions across conditions wherever possible. Report exclusions, coverage of eligible sites and characteristics of unmatched positives. If a common subset is needed, show the effect of restricting to that subset before changing controls.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Training controls</th>
+<th>Evaluation controls</th>
+<th>Question answered</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Original chromosome and GC matching</td>
+<td>Original</td>
+<td>Can the historical result be reproduced?</td>
+</tr>
+<tr>
+<td>Original</td>
+<td>Revised</td>
+<td>How well does the existing classifier transfer to comparable controls?</td>
+</tr>
+<tr>
+<td>Revised</td>
+<td>Original</td>
+<td>How sensitive is the original benchmark to the training distribution?</td>
+</tr>
+<tr>
+<td>Revised</td>
+<td>Revised</td>
+<td>How well do models separate comparable sites under the intended protocol?</td>
+</tr>
+</tbody>
+</table></div>
+<p>For the revised comparison, select controls from sites with comparable opportunity to detect mutations, including coverage and coding status. Use documented capture targets as a proxy when detailed coverage is unavailable and disclose the limitation. Report a separate sensitivity analysis matching central trinucleotides. That changes the question to how much information remains beyond immediate local context. Avoid interpreting this stricter analysis as the total contribution of sequence context.</p>
+<p>Begin with central G/C, a training-fitted trinucleotide model, Basset-small, HyenaDNA and the Hybrid. Use the same optimizer-update budget for the Hybrid variants. The primary model comparison is the learned gate versus the equal blend under revised controls. Compare the best validation-selected version against the strongest reproducible alternative on untouched data. Report the full comparison even if the gate adds little. A ranking reversal requires both models under both protocols and uncertainty on the change in their relative performance.</p>
+<h2 id="comparison3">Manuscript structure and figures</h2>
+<p>Feng et al. move from the introduction into results, discussion, limitations and detailed methods. For your target journal, the results can follow the same argument while retaining the conventional Methods section in v5.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Section</th>
+<th>Main point</th>
+<th>Evidence to show</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Abstract</td>
+<td>State the task, control-selection problem, primary comparison and measured effects.</td>
+<td>Keep planned results out of the abstract.</td>
+</tr>
+<tr>
+<td>Introduction</td>
+<td>Explain why a recorded mutation site reflects both sequence context and where mutations could be observed.</td>
+<td>End with two questions about control selection and pooling.</td>
+</tr>
+<tr>
+<td>Methods</td>
+<td>Define the unit of analysis, cohort inclusion, matching, splits, models, budgets and estimators.</td>
+<td>Figure 1 shows both classes from source to evaluation. Table 1 shows counts by distinct site, cohort and split.</td>
+</tr>
+<tr>
+<td>Results 1</td>
+<td>How separable are labels using annotation alone?</td>
+<td>Figure 2 shows coding and exon proportions before and after revised matching.</td>
+</tr>
+<tr>
+<td>Results 2</td>
+<td>How much performance survives a change of controls?</td>
+<td>Figure 3 shows paired model results for the four comparisons above with intervals. Label restricted-subset results separately.</td>
+</tr>
+<tr>
+<td>Results 3</td>
+<td>Does a learned gate help beyond simple pooling?</td>
+<td>Table 2 compares mean, center, fixed and gated pooling at equal budgets. Test attention and orientation separately.</td>
+</tr>
+<tr>
+<td>Results 4</td>
+<td>How stable and efficient are the findings?</td>
+<td>Figure 4 shows cohort and chromosome estimates. Table 3 reports compute costs and prediction quality.</td>
+</tr>
+<tr>
+<td>Discussion and limitations</td>
+<td>Give practical advice on control selection, then discuss pooling, assay coverage, recurrence and transfer.</td>
+<td>Move long training curves and hyperparameter grids to the supplement.</td>
+</tr>
+<tr>
+<td>Availability</td>
+<td>State exactly what was released and how to reproduce each figure.</td>
+<td>Include a tested link and version identifier for each public artifact.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="comparison4">Suggested replacement text for the current Results</h2>
+<p>The balanced test set comprised 7,902 windows centered on recorded somatic sites and 7,901 sampled controls. The central position overlapped a GENCODE v46 coding sequence in 7,700 positive windows (97.44%) and 293 controls (3.71%). A binary indicator of coding status achieved an AUROC of 0.9687. This diagnostic used external annotation and quantified a difference in label composition. Basset-small achieved an AUROC of 0.9446 across all test windows and 0.6629 among windows centered in coding sequence. Within this subset, a central G/C indicator achieved 0.6368. The paired difference was 0.0261, with an exploratory 95% interval of −0.0244 to 0.0739 from 5,000 resamples of 1 Mb genomic blocks within chromosomes. These estimates condition on the saved predictions and the two test chromosomes. Restricting the evaluation changes the sites represented, so the observed decline cannot be attributed entirely to coding status.</p>
+<h2 id="comparison5">Revisions to supervisor draft v5</h2>
+<ul>
+<li><strong>Pages 1, 3, 10, 13 and 17.</strong> Replace claims of eliminating shortcuts with measured differences in GC, chromosomal composition and coding status. Similar AUROCs across chromosomes can coexist with the same bias on each chromosome.</li>
+<li><strong>Page 4.</strong> Correct the SNV-only description. The source includes 137,383 single-nucleotide records, 5,355 deletions, 2,003 insertions and 4 ONPs. Define a primary SNV analysis or disclose the mixed endpoint.</li>
+<li><strong>Pages 11–14.</strong> Remove the ranking reversal claim. Only Mamba has a reported result under both original protocols. Avoid attributing cross-model differences to bidirectionality or reverse-complement sharing without controlled comparisons.</li>
+<li><strong>Pages 17–19.</strong> Replace planned experiments and placeholder references with completed work and citations. Verify the Hybrid checkpoint step and recover the Caduceus training implementation before using those runs as reproducible baselines.</li>
+</ul>
+<p><strong>Local evidence</strong> — Region results (region_shortcut_results.json), central-base comparison (../diagnostics/region_shortcut/compare_center_baseline.py), <a href="#plan">Hybrid experiment plan</a>.</p>
+<p><strong>Resources reported by Feng et al.</strong> — <a href="https://github.com/ChongWuLab/dna_foundation_benchmark">Benchmark code</a> and <a href="https://huggingface.co/datasets/hfeng3/dna_foundation_benchmark_dataset">processed datasets</a>.</p></article><article id="review"><small>GUIDE 02 &nbsp; / &nbsp; Q1 READINESS</small><h1>Q1 submission review of the TCGA DNA benchmark</h1>
+<p>15 December 2026  ·  Research assessment for the author</p>
+<p><strong>Recommendation — continue the project and hold submission.</strong> The strongest contribution is a study of how the choice of control sites affects comparisons of DNA models. The present results support a performance comparison on a particular dataset. They cannot establish mutation susceptibility, clinical diagnosis or the superiority of a model family.</p>
+<p>The intended journal, <em>Briefings in Bioinformatics</em>, <a href="https://academic.oup.com/bib/pages/about">reports a 2025 impact-factor rank of 6/67 in Mathematical &amp; Computational Biology</a>, within the top quartile. Its <a href="https://academic.oup.com/bib/pages/author-guidelines">author guidelines</a> welcome independent comparisons and reproducible benchmarks. A paper that demonstrates a specific source of bias and shows readers how to measure it would fit that scope. Publication would depend on the evidence and review.</p>
+<h2 id="review0">The most important result</h2>
+<p>I checked all <strong>15,803 test windows</strong> against the local GENCODE v46 annotation. A simple rule scores each site as 1 if its central position lies in a coding sequence (CDS) of any annotated transcript and 0 otherwise. This uses external annotation and requires no training.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Test population</th>
+<th style="text-align: right;">Positive sites in CDS</th>
+<th style="text-align: right;">Control sites in CDS</th>
+<th style="text-align: right;">CDS rule AUROC</th>
+<th style="text-align: right;">HyenaDNA AUROC, reported</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Full test</td>
+<td style="text-align: right;">7,700 / 7,902 (97.44%)</td>
+<td style="text-align: right;">293 / 7,901 (3.71%)</td>
+<td style="text-align: right;"><strong>0.9687</strong></td>
+<td style="text-align: right;"><strong>0.9683</strong></td>
+</tr>
+<tr>
+<td>Chromosome 19</td>
+<td style="text-align: right;">5,408 / 5,552</td>
+<td style="text-align: right;">240 / 5,552</td>
+<td style="text-align: right;">0.9654</td>
+<td style="text-align: right;">0.9659</td>
+</tr>
+<tr>
+<td>Chromosome 22</td>
+<td style="text-align: right;">2,292 / 2,350</td>
+<td style="text-align: right;">53 / 2,349</td>
+<td style="text-align: right;">0.9764</td>
+<td style="text-align: right;">0.9741</td>
+</tr>
+<tr>
+<td>One row per distinct position</td>
+<td style="text-align: right;">7,372 / 7,571</td>
+<td style="text-align: right;">293 / 7,901</td>
+<td style="text-align: right;">0.9683</td>
+<td style="text-align: right;">Unavailable</td>
+</tr>
+<tr>
+<td>Only sites in annotated exons</td>
+<td style="text-align: right;">7,700 / 7,840</td>
+<td style="text-align: right;">293 / 1,237</td>
+<td style="text-align: right;">0.8726</td>
+<td style="text-align: right;">Unavailable</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>Why this matters.</strong> A model could obtain a high score by recognizing the kinds of regions represented in the mutation catalog. Holding out chromosomes and matching overall GC content leave this distinction intact. Even restricting the existing test to exons leaves a substantial coding imbalance. The <a href="https://docs.gdc.cancer.gov/Data/File_Formats/MAF_Format/">GDC description of masked mutation files</a> documents filtering of calls, including a non-exonic filter at one stage. A randomly sampled genomic site may never have had the same opportunity to yield a reported mutation.</p>
+<p>These are exploratory checks of the label distribution. The networks used DNA sequences. The annotation rule does <strong>not</strong> show what they learned, prove that it outperforms HyenaDNA, or quantify how much AUROC will change with new controls.</p>
+<h2 id="review1">What the project supports</h2>
+<ul>
+<li><strong>Scale and separation.</strong> The BRCA and GBM source files contain 144,745 positive records across 1,339 patients and 135,437 distinct positions. I found no exact sequence or reverse-complement matches across training, validation and test splits. This is a genuine strength. The 331 repeated test rows still matter for uncertainty estimates.</li>
+<li><strong>Scientific question.</strong> All 137,383 single-nucleotide records carry the reference base at index 255. The other records comprise 5,355 deletions, 2,003 insertions and 4 oligonucleotide polymorphisms. Correct v5 §2.1. The model distinguishes reference contexts of recorded somatic sites from sampled background. A score on these balanced windows cannot be interpreted as a patient's cancer risk.</li>
+<li><strong>Observed results.</strong> The saved logs report HyenaDNA 0.9683, Caduceus-PS 0.9624, Mamba 0.9479, Basset-small 0.9446 and Basset-full 0.9427. One run per configuration leaves the 0.0059 lead over Caduceus uncertain. The model scores here come from existing artifacts. I did not retrain or independently rescore the networks.</li>
+<li><strong>Hybrid remains provisional.</strong> <code>reports/hybrid_results.json</code> reports 0.9545 at a best-validation step of 33,000. Both local best checkpoints, including <code>best_val_step33000_auc0.9690.pt</code>, contain step 25,000. Recover the correct run and predictions before using this number. Mamba counts minibatches and Hybrid counts optimizer updates, so equal step labels do not establish equal training budgets.</li>
+<li><strong>Claims to revise.</strong> In v5 §§3.4 and 4.2, only Mamba has a reported result under both protocols. Comparing its 0.980 with HyenaDNA evaluated under a different protocol cannot show a ranking reversal. Separate experiments are also needed to isolate attention, bidirectionality or reverse-complement effects.</li>
+</ul>
+<h2 id="review2">The next study</h2>
+<p><strong>Suggested title</strong> — <em>How control-site selection affects DNA sequence benchmarks for somatic mutation sites in cancer</em></p>
+<ol>
+<li><strong>Define the comparison before training.</strong> Retain the existing dataset as a diagnostic benchmark. Build a second evaluation in which both classes come from similarly sequenced regions with adequate coverage to detect a mutation. Balance coding status as well as chromosome and GC. If coverage is unavailable, a CDS-only analysis is a useful sensitivity check. Document that it cannot establish equal sequencing coverage.</li>
+<li><strong>Measure the effect of sampling.</strong> Compare the same models across control strategies with the split held fixed. Change the split separately if testing its effect. Include a central trinucleotide baseline and a simple sequence-composition baseline. Report annotation diagnostics separately. A related <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC13741554/">TCGA hotspot study</a> already considers sequencing opportunity and tighter matching. The opportunity here is to quantify how these choices affect conclusions across architectures.</li>
+<li><strong>Check stability and generalization.</strong> Use several training seeds, comparable budgets measured in examples or optimizer updates, and saved per-site predictions. Report paired 95% intervals on AUROC differences with resampling by independent genomic blocks. Report BRCA and GBM separately. Because the current test informed these revisions, reserve a fresh cohort or untouched chromosomes for confirmation.</li>
+<li><strong>Make the results reproducible.</strong> Recover the code that created the balanced test. The saved notebook cell 5f omits the balancing step. Reconcile the Caduceus tokenizer in the log (12 tokens) with the current script (7). Update the tables from verified outputs and finish the references and figures.</li>
+</ol>
+<p>A substantial decline under the corrected design could be an informative result. If scores remain high and the differences replicate, the architecture comparison becomes more persuasive.</p>
+<h2 id="review3">Scope and audit trail</h2>
+<p>The requested folder contains a separate patient-level brain-tumor manuscript. Its PDF gives approximately 161 combined test cases on page 20 and 1,247 held-out profiles on page 22. The accompanying <code>Mamba Brain Cancer Experiments/github_repo/src/dataset.py</code> generates placeholder CGGA DNA at lines 944–952. I could not verify the clinical or external-validation claims. Keep them separate from the 512-base benchmark.</p>
+<p>The assessment uses the supervisor draft v5, project context, learning guide, and the linked <code>mamba-main</code> workspace. The read-only audit script (audit_test_annotations.py) reproduces the table's annotation columns using the saved CSVs and local GTF. Run <code>python reports/audit_test_annotations.py</code> from the workspace root. It requires only the Python standard library and the local inputs.</p>
+<p>Each test row mapped to one distinct coordinate using chromosome, label and sequence. The audit preserves multiplicities except in the unique-position analysis, and tests the anchor against the union of <a href="https://www.gencodegenes.org/pages/data_format.html">GENCODE features</a> with 1-based inclusive coordinates. For a binary score, AUROC is the mean of sensitivity and specificity with half credit for ties. The full-test value is (7,700/7,902 + 7,608/7,901) / 2 = 0.968676. The test CSV's SHA-256 begins with <code>99E9E4D42FD7205E</code>.</p></article><article id="plan"><small>GUIDE 03 &nbsp; / &nbsp; HYBRID EXPERIMENTS</small><h1>Hybrid experiments for the Q1 submission</h1>
+<p><strong>Research question.</strong> Does a learned combination of the central position and its flanking sequence improve discrimination of recorded somatic sites from comparable controls?</p>
+<p>On the original test set, coding annotation alone gives 0.9687 AUROC. Within coding regions, Basset-small gives 0.6629 and a rule based only on whether the center is G or C gives 0.6368. The paired genomic-block interval for the difference is −0.0244 to +0.0739. This is an exploratory comparison of fixed predictions on two chromosomes, with 293 coding controls.</p>
+<h2 id="plan0">Evaluation design</h2>
+<ol>
+<li>Preserve the original split for the sampling-bias analysis. Create a separately versioned comparison where both classes come from similarly sequenced regions with comparable mutation callability and coding status. Keep chromosome and GC matching. A coding-only subset without coverage information is a sensitivity analysis. Use unique sites as the primary unit or report the effect of retaining recurrent sites separately.</li>
+<li>On the same splits, compare a central-base rule, trinucleotide logistic regression, Basset, HyenaDNA, a reproducible Caduceus or a pretrained DNA Transformer, and the Hybrid ablations below. Report from-scratch and pretrained comparisons separately. Keep the tuning budget comparable and select checkpoints on validation.</li>
+<li>Predefine the primary comparison of gated versus fixed pooling, use at least three seeds, and report paired genomic-block intervals on an untouched chromosome split or independent cohort. Include AUROC, average precision, class prevalence and compute costs. Report BRCA and GBM separately where their sample sizes support it.</li>
+</ol>
+<h2 id="plan1">Model comparisons</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variant</th>
+<th>What it tests</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mean pooling</td>
+<td>Original Hybrid readout</td>
+</tr>
+<tr>
+<td>Center-only pooling</td>
+<td>Whether the contextual feature at the labelled position is sufficient</td>
+</tr>
+<tr>
+<td>Fixed 50:50 blend</td>
+<td>Whether the two representations help when given equal weight</td>
+</tr>
+<tr>
+<td>Learned gate</td>
+<td>Whether adapting the weights by example and channel adds value</td>
+</tr>
+<tr>
+<td>Attention disabled</td>
+<td>Whether the attention block helps under the same trainer</td>
+</tr>
+<tr>
+<td>Reverse-complement averaging</td>
+<td>Whether strand consistency improves performance at the cost of two passes</td>
+</tr>
+</tbody>
+</table></div>
+<p>The gate adds 768 parameters at width 256. It starts at the fixed blend. Keep the backbone and optimizer updates identical when testing pooling. Compare attention and strand averaging one at a time after the pooling comparison. Report runtime as well as parameter count. Keep the simplest model that performs comparably on the revised evaluation.</p>
+<p>Hybrid Transformer–Mamba DNA models already exist, and gated attention has separate precedent. The implemented gate acts on the classifier readout. A contribution would be a reproducible improvement under comparable controls, or evidence that hybrid architecture gains depend on how controls are selected. <a href="https://arxiv.org/abs/2502.10807">HybriDNA</a> · <a href="https://proceedings.neurips.cc/paper_files/paper/2025/hash/904e89bb4e632e75fb47f093b620b257-Abstract-Conference.html">Gated Attention</a></p>
+<h2 id="plan2">Run and verify</h2>
+<p>Cell 16d in train.ipynb (../train.ipynb) previews a validation-only run. Use Cell 3b with the updated checkout, point <code>SPLITS</code> at a versioned dataset, and select the pooling variant and seed. The 100-update default is a software check. Select a common budget and use separate run directories for the scientific comparison.</p>
+<p>Use Cells 17a and 17b with the original saved test split for the retrospective diagnostic. A checkpoint labelled step 33,000 contains step 25,000, so the published Hybrid value of 0.9545 remains provisional. Recover the original Caduceus trainer and tokenizer to reproduce that score. For the central-base comparison run <code>python diagnostics/region_shortcut/compare_center_baseline.py</code>.</p>
+<p>The local CPU checks cover checkpoint compatibility, pooling gradients, reverse-complement alignment and resuming the trainer. GPU training and performance on revised controls remain pending.</p></article><article id="results"><small>GUIDE 04 &nbsp; / &nbsp; REGION DIAGNOSTICS</small><h1>Region-annotation shortcut check (2026-12-15)</h1>
+<p>Question: do test positives and negatives differ by genomic region (exon / CDS), so that
+annotation alone can classify them? Claim raised by an external AI review; checked independently.</p>
+<p>Scripts (run from this folder, pass the project root):
+- <code>python verify_region_shortcut.py &lt;root&gt;</code>: maps all 15,803 test rows back to genome
+  positions via the JSONL records, looks them up in <code>diagnostics/tmp_matching/gencode.v46.annotation.gtf.gz</code>.
+- <code>python basset_within_region.py &lt;root&gt;</code>: scores the local Basset checkpoints and reports AUROC inside region strata.</p>
+<h2 id="results0">1. Region composition of the test set (window centre base)</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Positives</th>
+<th>Negatives</th>
+<th>AUROC of the flag alone</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>centre in exon (any GENCODE gene)</td>
+<td>99.22%</td>
+<td>15.66%</td>
+<td>0.9178</td>
+</tr>
+<tr>
+<td>centre in CDS (protein-coding sequence)</td>
+<td>97.44%</td>
+<td>3.71%</td>
+<td><strong>0.9687</strong></td>
+</tr>
+<tr>
+<td>centre in exon of a protein-coding gene</td>
+<td>97.60%</td>
+<td>12.19%</td>
+<td>0.9270</td>
+</tr>
+<tr>
+<td>centre in any gene body</td>
+<td>100.00%</td>
+<td>73.33%</td>
+<td>0.6333</td>
+</tr>
+<tr>
+<td>combined score 4·CDS + 2·exon + gene</td>
+<td></td>
+<td></td>
+<td><strong>0.9767</strong></td>
+</tr>
+</tbody>
+</table></div>
+<p>Per chromosome (CDS flag / combined): chr19 0.9654 / 0.9739, chr22 0.9764 / 0.9835.
+Best trained model (HyenaDNA): 0.9683. All mapping checks passed (15,803 / 15,803 rows, chromosomes agree).</p>
+<h2 id="results1">2. Does a trained model use the shortcut? (Basset, local CPU)</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th></th>
+<th>Basset-small</th>
+<th>Basset-full</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Full test AUROC (matches paper)</td>
+<td>0.9446</td>
+<td>0.9427</td>
+</tr>
+<tr>
+<td>Inside CDS only (7,700 pos / 293 neg)</td>
+<td><strong>0.6629</strong></td>
+<td><strong>0.6540</strong></td>
+</tr>
+<tr>
+<td>Inside exons only (7,840 pos / 1,237 neg)</td>
+<td>0.8565</td>
+<td>0.8497</td>
+</tr>
+<tr>
+<td>Outside CDS (202 pos / 7,608 neg)</td>
+<td>0.9006</td>
+<td>0.8930</td>
+</tr>
+<tr>
+<td>Model score predicts "centre in CDS", negatives only</td>
+<td>0.9050</td>
+<td>0.9101</td>
+</tr>
+</tbody>
+</table></div>
+<p>Reading: when region is held fixed (both classes in CDS), Basset's AUROC falls from ~0.94 to ~0.66.
+Among normal windows, Basset gives higher "cancer" scores to the coding ones (AUROC 0.91).
+So Basset largely learned "is this coding DNA?". Mamba, HyenaDNA, Caduceus and Hybrid need the same
+test on Colab (GPU kernels); save their test probabilities and reuse the strata code.</p>
+<h2 id="results2">Cause</h2>
+<p>Positives come from whole-exome sequencing (WXS), so nearly all sit in coding exons.
+Negatives were matched only on chromosome + GC (04c "Path B"). 04c already supports
+region-type matching with GENCODE ("Path C"), and <code>diagnostics/summary.md</code> recommended
+matching on chromosome + GC + region type, but Path C was not used.</p>
+<hr/>
+<h2 id="results3">How to re-run this (added 2026-12-15)</h2>
+<p>Three pieces now live in the repo:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>make_region_flags.py</code></td>
+<td>maps each test window to its genome position, looks it up in GENCODE, writes <code>test_region_flags.csv</code>. Needs the 51 MB GTF; already run, so normally you don't</td>
+</tr>
+<tr>
+<td><code>test_region_flags.csv</code></td>
+<td>15,803 rows: <code>idx, chrom, pos, label, variant_type, in_cds, in_exon, in_pc_exon, in_gene</code>. ~640 KB, committed so Colab needs no GTF</td>
+</tr>
+<tr>
+<td><code>eval_region_strata.py</code></td>
+<td>scores models and reports AUROC inside region strata; writes <code>reports/region_shortcut_results.json</code></td>
+</tr>
+<tr>
+<td><code>train.ipynb</code> Cells 17a / 17b</td>
+<td>run the above in Colab and draw the figure</td>
+</tr>
+</tbody>
+</table></div>
+<p>Analysis only, no GPU and no model loading (uses whatever <code>reports/*_test_probs.npy</code> exist):</p>
+<pre><code>python diagnostics/region_shortcut/eval_region_strata.py --no-score
+</code></pre>
+<p>In Colab, run notebook <strong>Cell 17a</strong> (scores all six models, ~10–20 min on an A100), then <strong>Cell 17b</strong> for the figure.</p>
+<h3>Safety checks built into the evaluation</h3>
+<ul>
+<li>A model is rebuilt from the training script that produced it, and the state dict is loaded
+  <strong>strictly</strong>; a checkpoint that does not match its script is reported and skipped, never scored wrongly.</li>
+<li>The checkpoint's embedding row count is compared with the tokenizer's vocabulary size, so a
+  model is never fed token ids from a different vocabulary.</li>
+<li>Dataset labels are checked against <code>test_region_flags.csv</code> row by row before anything is saved.</li>
+</ul>
+<h3>Known blocker: Caduceus</h3>
+<p><code>caduceus/train_caduceus.py</code> in this repo <strong>cannot load</strong> <code>checkpoints_caduceus/best_val.pt</code>.
+The checkpoint's weights are named <code>caduceus.backbone.*</code> and <code>score.weight</code> with a 16-row
+embedding (vocab 12 padded to 16); the committed script builds <code>backbone</code>/<code>head</code> with a 7-token
+vocabulary. So the Colab run used a different, uncommitted version of that script. Either commit
+the version that trained it, or pass <code>--script_caduceus &lt;path to it&gt;</code>. Until then Caduceus is
+skipped by the evaluation.</p>
+<h3>Verified locally (CPU, 2026-12-15)</h3>
+<p><code>eval_region_strata.py</code> reproduces the published Basset numbers exactly, including per chromosome
+(Basset-small full test 0.9446, chr19 0.9426, chr22 0.9492), which confirms the scoring path is
+correct. Within CDS the same model scores 0.6629.</p></article></section></main></body></html>
