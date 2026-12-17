@@ -459,6 +459,10 @@ would never have arrived. Four fixes, all in `train.ipynb`:
 - GENCODE v46 is gitignored (51 MB), so Cell 17c now downloads it when it is absent instead of
   raising, writing through a `.part` file and rejecting a short download. Cell 3b mirrors it from
   Drive and Session End saves it back, so it is fetched once rather than once a session.
+- Cell 3b prints the commit it cloned -- `Code version: <hash>  <date>  <subject>` -- once as soon
+  as the checkout exists and again in the closing summary, so any figure in a session's output can
+  be traced to one version of the code. It falls back to `unknown (not a git checkout)` when
+  `CODE_DIR` points at a plain directory.
 
 None of this touches a result. `python -m unittest tests.test_annotate_windows tests.test_hybrid_pooling`
 -> 20 tests, OK, and every code cell still compiles.
