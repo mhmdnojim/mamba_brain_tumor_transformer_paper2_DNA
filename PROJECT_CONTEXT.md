@@ -523,4 +523,27 @@ Cell 2 now:
 The snapshot helpers were round-tripped locally against a fake site-packages: the five expected
 entries are packed, `torch/` is not, nested files and sizes survive the restore.
 
+### 2026-12-17 (later still, part 4): why there was no error to read
+
+Cell 2 built its pip commands as shell strings and never quoted the specs. `causal-conv1d>=1.4.0`
+unquoted is **a redirection**: the shell runs `pip wheel causal-conv1d mamba-ssm ...` and sends the
+whole build log to a file named `=1.4.0` in the working directory. Two consequences, both of which
+had been happening for as long as the cell has existed:
+
+- the version floor was silently dropped, so pip was free to resolve an older causal-conv1d;
+- every line pip wrote to stdout went into that file, so a failed build left nothing on screen to
+  scroll up to. Verified with `sh -c 'echo pip install causal-conv1d>=1.4.0 ...'`, which creates a
+  file called `=1.4.0` holding the echoed command.
+
+Fixed by quoting each spec. The build now also runs through `tee`, so the log is on screen *and* in
+`/content/wheels/build.log`, and when the packages still will not import the log is copied to
+`Mamba-DNA-1/wheels/<key>/build_error.log`, which survives the session. Success is judged by whether
+a `.whl` appeared rather than by the exit status, which with a pipe would be `tee`'s.
+
+Worth knowing for the next suggestion of this kind: `pip install --prefer-binary` cannot help here.
+Neither `causal-conv1d` nor `mamba-ssm` publishes a wheel on PyPI -- only source archives -- so there
+is no binary to prefer. Their prebuilt wheels live on GitHub Releases, and `mamba-ssm`'s own setup.py
+already tries to fetch the one matching this Python, torch and CUDA before it falls back to
+compiling. It compiled, so no wheel matched `py313 / torch 2.14.1 / cu130`.
+
 *(Add a new dated entry here at the end of each work session.)*
