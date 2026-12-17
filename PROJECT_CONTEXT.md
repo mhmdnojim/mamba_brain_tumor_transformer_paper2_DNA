@@ -567,4 +567,49 @@ Cell 2 now also copies wheels out of pip's own cache (`~/.cache/pip/wheels`), no
 built itself, and does so even when one of the two packages failed -- otherwise a session that
 compiles causal-conv1d and then dies on mamba-ssm throws the good half away.
 
+### 2026-12-17, part 6: the compile was being skipped on purpose
+
+The mamba-ssm build was not failing. It was succeeding at doing nothing. Recent versions of
+`mamba-ssm` make the CUDA extension **opt-in**: unless `MAMBA_KEEP_CUDA_BUILD=TRUE` is set in the
+environment, `setup.py` drops the extension and builds a `py3-none-any` wheel -- 224 KB, under a
+minute, exit code 0, no warning. The C++17-versus-C++20 theory in part 5 was never tested, because
+no C++ was compiled at all.
+
+That wheel imports cleanly. `import mamba_ssm` works, `from mamba_ssm import Mamba` works, the
+module constructs, `.cuda()` works. Only the first forward pass fails, with
+
+    RuntimeError: selective_scan_cuda is not installed. To use Mamba-1, reinstall with:
+      MAMBA_KEEP_CUDA_BUILD=TRUE pip install mamba-ssm --no-build-isolation
+
+Mamba-2 reaches its Triton kernels and would not have noticed. This project is Mamba-1, so it is
+fatal, and it is fatal at the first GPU call rather than at install time. Any check that only asks
+"does it import?" -- which is what Cell 2 asked -- passes a broken install straight through.
+
+With `MAMBA_KEEP_CUDA_BUILD=TRUE MAMBA_FORCE_BUILD=TRUE` and `-std=c++17` patched to `-std=c++20`
+in setup.py, the build takes about an hour and produces
+`mamba_ssm-2.3.2.post1-cp313-cp313-linux_x86_64.whl`, 349,605,729 bytes. Both wheels now sit in
+`Mamba-DNA-1/wheels/py313-torch2.14.1+cu130/`, so later sessions install in seconds. (The C++20
+patch may or may not have been needed; the only build run with the extension enabled also carried
+the patch, so the two were never separated.)
+
+Changes to Cell 2:
+
+- a `compiled_wheels()` helper, applied at **three** points -- restoring from the Drive cache,
+  installing what a build produced, and filling the cache. A `py3-none-any` wheel is skipped at
+  every one of them, with a line on screen saying so.
+- the build sets `MAMBA_KEEP_CUDA_BUILD=TRUE MAMBA_FORCE_BUILD=TRUE`. `FORCE_BUILD` is there to
+  stop pip quietly fetching a release wheel built against a different torch, which breaks the same
+  way.
+- if the build still yields nothing with compiled kernels, Cell 2 clones state-spaces/mamba, runs
+  the `-std=c++20` sed, and builds from that tree -- i.e. it reproduces by itself the recipe that
+  worked here, instead of leaving a human to rediscover it.
+
+One trap worth remembering, because it cost a round trip: after `pip install` replaces the package,
+**the kernel must be restarted**. `mamba_ssm/ops/selective_scan_interface.py` resolves
+`selective_scan_cuda` in a `try/except` at import time and keeps the result as a module global. A
+session that already imported the kernel-free version holds `selective_scan_cuda = None` forever,
+and still raises the error above even though the `.so` is now on disk and
+`import selective_scan_cuda` at the top level succeeds. That exact pair of symptoms -- top-level
+import fine, forward pass still complaining -- means a stale module, not a bad wheel.
+
 *(Add a new dated entry here at the end of each work session.)*
