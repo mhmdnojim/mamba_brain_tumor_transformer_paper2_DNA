@@ -546,4 +546,25 @@ is no binary to prefer. Their prebuilt wheels live on GitHub Releases, and `mamb
 already tries to fetch the one matching this Python, torch and CUDA before it falls back to
 compiling. It compiled, so no wheel matched `py313 / torch 2.14.1 / cu130`.
 
+### 2026-12-17 (later still, part 5): causal-conv1d builds, mamba-ssm does not
+
+Running `pip install --no-build-isolation "causal-conv1d>=1.4.0"` on its own succeeded:
+`causal_conv1d-1.7.0-cp313-cp313-linux_x86_64.whl`, built earlier in the same session and served
+from pip's own wheel cache. So the toolchain is sound -- nvcc, torch 2.14.1+cu130 and CUDA 13.0.3
+compile these kernels. **The failure is mamba-ssm alone.**
+
+Two things found while looking into it:
+
+- state-spaces/mamba publishes no prebuilt wheel for cu13 / torch 2.14 / cp313, so a source build
+  is the only route; `mamba-ssm`'s setup.py tries the matching release wheel first and falls back to
+  compiling, which is what it did.
+- The likeliest cause is the C++ standard. mamba-ssm's setup.py pins `-std=c++17`, and torch 2.13+
+  headers need C++20; an unsloth pull request describes patching exactly that flag for torch 2.13
+  and 2.14. Unconfirmed here until the compile log is read, but it matches: causal-conv1d compiled,
+  and the two differ in which torch headers they pull in.
+
+Cell 2 now also copies wheels out of pip's own cache (`~/.cache/pip/wheels`), not only the ones it
+built itself, and does so even when one of the two packages failed -- otherwise a session that
+compiles causal-conv1d and then dies on mamba-ssm throws the good half away.
+
 *(Add a new dated entry here at the end of each work session.)*
