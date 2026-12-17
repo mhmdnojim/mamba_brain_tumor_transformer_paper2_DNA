@@ -497,4 +497,30 @@ Checked by replaying the gather against a two-run Drive layout (newest array win
 with their arrays, a committed array with no Drive copy is kept) and by running both analysis
 scripts with exactly the flags the cell passes. 20 tests, OK.
 
+### 2026-12-17 (later still, part 3): Cell 2 compiles mamba-ssm on every session
+
+Colab moved to Python 3.13 / torch 2.14.1 / CUDA 13.0, so the wheel cache key became
+`py313-torch2.14.1+cu130` and the folder for it was empty. The build then printed
+`Wheel build produced nothing. Falling back to a direct install.` and started the same compile a
+second time -- `pip wheel` and `pip install` do identical work, so a failed wheel step doubles the
+wait and still caches nothing. That is the half hour, and it was going to repeat every session.
+
+Nothing is downloaded that takes time: `causal-conv1d` and `mamba-ssm` publish source archives of a
+few hundred KB. The wait is `nvcc` compiling the selective-scan CUDA kernels for sm_80 and sm_90 on
+the session's CPUs. Packages land in the directory that holds torch -- on Colab
+`/usr/local/lib/python3.13/dist-packages`, on the session disk, erased with the runtime. Drive is
+the only thing that persists, which is what `Mamba-DNA-1/wheels/<key>/` is for.
+
+Cell 2 now:
+- builds into `/content/wheels` and copies the `.whl` files to Drive afterwards, instead of asking
+  pip to write its build output straight into a Drive directory;
+- keeps a second cache for when `pip wheel` fails but `pip install` works -- `built_packages.tar.gz`,
+  holding `mamba_ssm/`, `causal_conv1d/`, their top-level `*_cuda*.so` extension modules and the
+  two `dist-info` directories, taken straight out of site-packages and restored into it;
+- fills whichever cache applies **after** the install succeeds, so the compile is paid once;
+- says plainly that a `pip wheel` failure is an error to read, not something a retry will fix.
+
+The snapshot helpers were round-tripped locally against a fake site-packages: the five expected
+entries are packed, `torch/` is not, nested files and sizes survive the restore.
+
 *(Add a new dated entry here at the end of each work session.)*
