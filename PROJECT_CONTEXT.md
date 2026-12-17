@@ -467,4 +467,34 @@ would never have arrived. Four fixes, all in `train.ipynb`:
 None of this touches a result. `python -m unittest tests.test_annotate_windows tests.test_hybrid_pooling`
 -> 20 tests, OK, and every code cell still compiles.
 
+### 2026-12-17 (later still, part 2): what a Colab session actually keeps
+
+`/content/work` is the session's own disk and is erased when the runtime stops; only
+`/content/drive/MyDrive/Mamba-DNA-1` survives. Cells 17a, 17b and 18 were already safe -- 17a
+creates `reports/region_XXXX/` **on Drive** and writes the probability arrays, manifests, metrics
+JSON and log straight there. Cell 17c and Cell 17d were not: their outputs land in
+`/content/work/reports` and `/content/work/diagnostics/annotation`, and Session End copied back a
+fixed list that named none of them. A full Arm C run, the three annotation tables and both
+analysis JSONs would have been lost with the runtime.
+
+- Session End now globs `reports/*.{json,npy,csv,png}`, `diagnostics/annotation/*_annotation.csv`,
+  `sequences/*_cdsmatched.jsonl.gz`, `sequences/smoke_*.jsonl.gz` and `dataset/*_cdsmatched.csv`
+  into its copy list, so new outputs are saved without the list having to be edited again. It is
+  idempotent (unchanged files are skipped by size) and can be run at any point, not only at the end.
+- Cell 3b also copies `reports/*_test_probs.npy` and their manifests, which are small (63-127 KB)
+  and committed, so a session starts with the Basset and annotation arrays already in place.
+- Cell 17c gathers the newest copy of each `*_probs.npy` from every Drive `region_*` directory into
+  `/content/work/reports` and prints where each came from, then passes that directory to
+  `annotation_baseline.py --probs_dir`. Newest wins, so a rescored model replaces its old array.
+- Cell 17c now also runs `center_base_strata.py`, which no cell called before. Run order matters:
+  `annotation_baseline.py` writes `annotation_baseline_test_probs.npy` into the probs directory and
+  `center_base_strata.py` reads it as one of the scores, so the baseline has to run first.
+- `annotation_baseline.py` no longer dies at the last line when `--probs_dir` sits on another
+  Windows drive (`os.path.relpath` raises `ValueError` across mounts); it records the absolute path
+  instead. Colab never hits this, but the flag is now worth pointing somewhere else.
+
+Checked by replaying the gather against a two-run Drive layout (newest array wins, manifests travel
+with their arrays, a committed array with no Drive copy is kept) and by running both analysis
+scripts with exactly the flags the cell passes. 20 tests, OK.
+
 *(Add a new dated entry here at the end of each work session.)*

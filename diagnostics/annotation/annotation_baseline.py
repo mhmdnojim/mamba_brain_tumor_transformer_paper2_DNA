@@ -217,7 +217,10 @@ def main():
     out_npy = os.path.join(args.probs_dir, "annotation_baseline_test_probs.npy")
     os.makedirs(args.probs_dir, exist_ok=True)
     np.save(out_npy, scores[f"annotation only ({best_name})"])
-    results["probs_npy"] = os.path.relpath(out_npy, ROOT)
+    try:
+        results["probs_npy"] = os.path.relpath(out_npy, ROOT)
+    except ValueError:   # --probs_dir on another Windows drive
+        results["probs_npy"] = out_npy
     results["annotation_csv_sha256"] = {s: sha256(p) for s, p in paths.items()}
     print(f"\n  saved {out_npy}")
 
