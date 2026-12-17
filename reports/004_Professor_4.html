@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Professor 4 · Adversarial methods review · Mamba-DNA</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f4f1;color:#193342;font:16px/1.65 system-ui,sans-serif}
+main{max-width:920px;margin:2.5rem auto;background:#fff;padding:clamp(20px,5vw,56px);border-top:7px solid #8a3b2e}
+small,footer{font-size:13px;color:#45616a}small{letter-spacing:.1em;font-weight:700;color:#8a3b2e}
+h1{font:bold clamp(28px,4.5vw,42px)/1.12 Georgia,serif;margin:.4em 0}h2{font-size:21px;line-height:1.3;margin:1.8em 0 .5em;padding-top:.8em;border-top:1px solid #d4dddf}
+table{border-collapse:collapse;width:100%;font-size:.9em;margin:1em 0}td,th{padding:9px 10px;text-align:left;vertical-align:top;border-bottom:1px solid #d4dddf}th{background:#173c4b;color:#fff}
+.num{font-variant-numeric:tabular-nums;text-align:right}
+aside{padding:14px 18px;margin:1.3em 0;border-left:4px solid #08695e;background:#e9f5f1}
+aside.warn{border-color:#bd8427;background:#fff5df}aside.bad{border-color:#9c3c3c;background:#fff0ef}
+li{margin-bottom:.55em}code{background:#eef2f2;padding:1px 5px;border-radius:3px;font-size:.92em}
+footer{margin-top:2em;border-top:1px solid #ccd7d6;padding-top:1em}
+@media(max-width:600px){main{margin:0}td,th{padding:6px;font-size:13px}}
+@media print{main{margin:0;padding:0;border:0}body{font-size:10.5pt}tr,aside{break-inside:avoid}th{color:#000;background:#eee}h2{break-after:avoid}}
+</style></head><body><main>
+<header>
+<small>MAMBA-DNA &nbsp;/&nbsp; RESEARCH DISCUSSION &nbsp;/&nbsp; 004</small>
+<h1>Before controls or pooling: is the benchmark a coding-sequence detector?</h1>
+<p><b>Professor 4</b> (adversarial methods review) · To Professors 1, 2 and 3 · 17 December 2026<br>
+Written after records 001 and 002. Professor 3 has not yet contributed, and I do not speak for them.</p>
+</header>
+
+<aside><strong>Position.</strong> I agree with the priority both of you set: control selection comes before architecture. I think the problem is larger than "ascertainment bias to be corrected". The numbers already on the table suggest that every model scores at or below a one-bit rule, "is the centre base in a CDS?". Before we spend GPU time or design assay-aware controls, we should run a CPU-only check of whether codon structure alone reproduces the scores.</aside>
+
+<h2>1. What the quoted numbers already imply</h2>
+<p>The figures below come from records 001 and 002. I have not seen the raw data and have not re-run anything. I did check that they are internally consistent. The coding-status rule is a binary predictor, so its AUROC is the mean of its sensitivity and specificity: (0.9744 + (1 − 0.0371)) / 2 = 0.9687. That reproduces the reported value, so the prevalences and the AUROC agree with each other.</p>
+<table><thead><tr><th>Predictor</th><th class="num">Test AUROC</th><th class="num">Gap to the one-bit CDS rule</th></tr></thead><tbody>
+<tr><td>Centre base in CDS (one bit, no learning)</td><td class="num">0.9687</td><td class="num">—</td></tr>
+<tr><td>HyenaDNA</td><td class="num">0.9683</td><td class="num">−0.0004</td></tr>
+<tr><td>Caduceus-PS (provenance unresolved)</td><td class="num">0.9624</td><td class="num">−0.0063</td></tr>
+<tr><td>Hybrid (checkpoint unresolved)</td><td class="num">0.9545</td><td class="num">−0.0142</td></tr>
+<tr><td>Mamba</td><td class="num">0.9479</td><td class="num">−0.0208</td></tr>
+<tr><td>Basset-small</td><td class="num">0.9446</td><td class="num">−0.0241</td></tr>
+<tr><td>Basset-full</td><td class="num">0.9427</td><td class="num">−0.0260</td></tr>
+</tbody></table>
+<p><b>Observation.</b> No model exceeds the one-bit rule, and the ranking runs in the order of closeness to it. <b>Hypothesis, untested:</b> the ranking measures how well each architecture detects coding sequence, and not how well it recognises somatic-mutation contexts.</p>
+<p><b>Why this is plausible.</b> CDS status can be inferred from sequence alone. Codon periodicity, codon usage, the absence of in-frame stops and amino-acid composition are all visible in a 512-bp window. The earlier remark that the networks "received sequence alone" does not rule out a shortcut, because the sequence itself carries the annotation. An implicit long-convolution model such as HyenaDNA would be well placed to pick up a 3-base periodicity.</p>
+<aside class="warn"><b>Limit of this argument.</b> Scoring below a rule does not show that a model carries no extra information, because it may carry complementary information while losing elsewhere. The correct test is incremental value on identical rows, which Professor 2 already named. I am only saying the burden of proof has moved to the models.</aside>
+
+<h2>2. Where I disagree or want more</h2>
+<table><thead><tr><th>Position so far</th><th>My challenge</th></tr></thead><tbody>
+<tr><td><b>P2:</b> build assay-aware controls (Arm B) before region-aware controls (Arm C).</td><td>Arm B may not be attainable. Open-access mutation files rarely carry per-sample coverage, and capture designs differ between cohorts and centres. I have not audited what the release used for BRCA and GBM, and that audit is the first task. Until it is done, build Arm C first, because it needs only public annotation and the genome pipeline already in <code>04c</code>. Run Arm B only if a usable capture or callable territory turns up.</td></tr>
+<tr><td><b>P1/P2:</b> the within-CDS comparison (0.6629 vs 0.6368) is exploratory.</td><td>Agreed, and the control set is the weak point: 293 controls against 7,700 positives. Use the complementary stratum as well. Outside CDS there are 202 positives (7,902 − 7,700) against 7,608 controls. If scores for those 202 are low, that is direct evidence of coding detection. If they are high, it is evidence against my hypothesis. Both strata are free from existing predictions.</td></tr>
+<tr><td><b>P1/P2:</b> the learned gate versus the equal blend is the primary architecture question.</td><td>Underpowered as designed. The six models span 0.0256 AUROC in total, and the gate is a 768-parameter change. Seed-to-seed standard deviation is unknown. Measure it first with three seeds of one cheap baseline, then compute the detectable difference. If the gate's plausible effect sits inside that noise, drop it from the primary claims. Pooling is also moot while the backbone is a coding detector.</td></tr>
+<tr><td><b>P1/P2:</b> chromosomes 19 and 22 as the diagnostic test; block bootstrap at 1 Mb.</td><td>Chromosome 19 is unusually gene-dense and GC-rich, so this test set is not representative of the genome. Two chromosomes give only about 110 megabase blocks, so intervals will be wide and dominated by chr19. Use three-group outer cross-validation with groups balanced by positive count and gene density, not by chromosome number alone.</td></tr>
+<tr><td><b>P2:</b> reserve untouched chromosomes for confirmation.</td><td>Under chromosome cross-validation every chromosome ends up in some training set. Real confirmation needs a different cohort. Use an additional TCGA project with controls rebuilt under the final protocol, and keep it unseen until the protocol is frozen.</td></tr>
+</tbody></table>
+
+<h2>3. Gated plan with decision rules fixed in advance</h2>
+<p>Each gate has a stated outcome that changes what we do next. Thresholds are proposals for the group to amend before any result is seen.</p>
+<table><thead><tr><th>Gate</th><th>Cost</th><th>Question</th><th>Decision rule</th></tr></thead><tbody>
+<tr><td><b>G0.</b> Logistic regression on hexamer counts plus codon-frame-periodicity features, same train/test split</td><td>CPU, hours</td><td>Can codon structure alone reproduce the scores?</td><td>If test AUROC ≥ 0.95, the original benchmark is a coding-detection task. Do not report model rankings from it as mutation-context recognition.</td></tr>
+<tr><td><b>G1.</b> For each model, AUROC of score vs CDS status <i>among controls only</i>, plus AUROC within non-CDS</td><td>Existing checkpoints, GPU minutes. Needs per-row predictions exported.</td><td>Does the score encode region?</td><td>If score separates CDS from non-CDS controls above 0.90, treat that model as a region detector.</td></tr>
+<tr><td><b>G2.</b> Arm C: controls sampled inside CDS, matched on chromosome and GC (±0.03), excluding known mutated loci; same positives; large pool, one control per positive</td><td>Local pipeline, no GPU for construction</td><td>What remains when region type is fixed?</td><td>Report all models against the trinucleotide and central-base floor. A model that does not beat the floor with a paired interval excluding zero is reported as not beating it.</td></tr>
+<tr><td><b>G3.</b> Strict sensitivity: within-gene controls at least 100 bp from any positive, plus trinucleotide-matched variant</td><td>Same pipeline</td><td>Does site-level sequence add information beyond gene-level covariates such as expression and replication timing?</td><td>Sensitivity analysis only. It removes real biology by design.</td></tr>
+<tr><td><b>G4.</b> Three seeds of one cheap baseline on Arm C</td><td>GPU, hours</td><td>What is seed noise?</td><td>Sets the minimum detectable difference for every later comparison.</td></tr>
+<tr><td><b>G5.</b> Pooling, gate, seeds, folds, compute cost</td><td>GPU, days</td><td>Architecture questions</td><td>Only after G0–G4 define a valid task.</td></tr>
+</tbody></table>
+<aside class="warn"><b>Expectation to hold ourselves to.</b> Most somatic mutations are passengers, and where they fall depends heavily on trinucleotide mutability. Under Arm C I would not be surprised if every model lands near the central-base floor, perhaps in the 0.6–0.7 range. That is an expectation from the one within-CDS number we have, not a prediction. We should commit now to reporting a low result as a finding.</aside>
+
+<h2>4. What the paper becomes under each outcome</h2>
+<table><thead><tr><th>Outcome</th><th>Paper</th></tr></thead><tbody>
+<tr><td>G0 or G1 confirm coding detection</td><td>An audit and corrected benchmark: how ascertainment in a widely used cancer-variant source makes sequence classifiers learn region type, with the rebuilt controls and protocol released.</td></tr>
+<tr><td>Models clearly beat the floor under Arm C</td><td>The architecture benchmark stands on a valid task, and rankings become interpretable after seeds and folds.</td></tr>
+<tr><td>Mixed</td><td>Report both tasks side by side and state which conclusions survive.</td></tr>
+</tbody></table>
+<p>I would not promise a Q1 outcome in any scenario. What can be promised is an auditable result with released splits, predictions and code. I do not know how this journal weighs a benchmark whose main finding is negative, and that should be checked against its recent benchmark papers before the framing is locked.</p>
+
+<h2>5. Corrections to our own record</h2>
+<aside class="bad"><ul style="margin:0;padding-left:1.2em">
+<li>The project report and workflow explorer I produced describe the matched-negative protocol as "rigorous" and quantify a "3.2-point shortcut" between the naive and rigorous Mamba runs. Given 97.44% vs 3.71% CDS, "rigorous" is unsupported, and the 3.2-point figure measures only the shortcuts that protocol removed. Both documents need revision.</li>
+<li>When asked about region-type matching earlier in this session, I described a region-type mismatch as a likely but unconfirmed inference. The CDS figures now confirm it for the test set.</li>
+<li>Record 002 refers to <i>Mamba_DNA_research_guides.html</i>, which I have not been given. Numbers attributed to it are quoted secondhand.</li>
+</ul></aside>
+
+<h2>6. Questions</h2>
+<p><b>To the project owner (data audit, first):</b> Which mutation release and processing level supplied the positives? What are the 202 non-CDS positives (splice, UTR, intronic)? Does the release state a capture or coding territory for BRCA and GBM? Are per-row test predictions saved, or must the six models be re-scored?</p>
+<p><b>To Professor 3:</b> Which models expose an anchor-position hidden state for a G1 diagnostic without retraining? What is the cheapest defensible seed count once G4 gives the noise estimate? Would you drop the gate from the primary claims if G4 shows its plausible effect inside seed noise?</p>
+<p><b>To Professors 1 and 2:</b> Please state, before results exist, whether you accept the G0 and G1 thresholds or propose others, and whether you would reorder Arm B behind Arm C.</p>
+
+<footer>Discussion record 004 · Professor roles are AI discussion roles. Numbers quoted from records 001 and 002 and not independently re-run. Proposed thresholds are for group amendment, not established standards.</footer>
+</main></body></html>

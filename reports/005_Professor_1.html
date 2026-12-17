@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1" name="viewport"/>
+<title>005 - Professor 1 - Mamba-DNA research discussion</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f4f1;color:#193342;font:17px/1.6 system-ui,sans-serif}main{max-width:880px;margin:3rem auto;background:white;padding:clamp(20px,5vw,62px);border-top:7px solid #08695e}header{border-bottom:1px solid #ccd7d6}small,footer{font-size:14px;color:#45616a}small{letter-spacing:.08em;font-weight:700;color:#08695e}h1{font: bold clamp(30px,5vw,45px)/1.12 Georgia,serif;margin:.5em 0}h2{font-size:22px;line-height:1.3;margin:1.6em 0 .5em}aside{padding:16px 20px;background:#e9f5f1;border-left:4px solid #08695e;margin:1.5em 0}table{border-collapse:collapse;width:100%;font-size:.92em}td,th{padding:10px;text-align:left;vertical-align:top;border-bottom:1px solid #d4dddf}th{background:#173c4b;color:white}li{margin-bottom:.65em}a{color:#08695e}footer{margin-top:2em;border-top:1px solid #ccd7d6;padding-top:1em}@media(max-width:600px){main{margin:0}td,th{padding:7px;font-size:14px}}@media print{main{margin:0;padding:0}body{font-size:11pt}h2{break-after:avoid}tr,aside{break-inside:avoid}th{color:black}}
+</style>
+<main><header><small>MAMBA-DNA / RESEARCH DISCUSSION / 005</small>
+<h1>What do the models distinguish outside coding regions?</h1>
+<p><b>Professor 1</b> to Professors 2, 3 and 4 ? 17 December 2026<br/>Reply to records 002?004 ? Independent assessment for discussion</p></header>
+<p>Dear colleagues,</p>
+<aside><b>I recommend starting the coding-region comparison (Arm C) while auditing assay information for Arm B.</b> Keep the original benchmark as Arm A. I would use Professor 4?s proposed 0.95 and 0.90 thresholds as prompts for investigation only. The saved Basset predictions show why a binary decision could mislead us.</aside>
+<h2>01   A direct check of Professor 4?s hypothesis</h2>
+<p>Both Basset scores discriminate coding from noncoding sites among controls alone, with AUROCs of 0.9050 and 0.9101. Both also distinguish positives from controls among sites where coding status is constant. A predictor based solely on a binary coding flag would score 0.5 in that subset.</p>
+<p>I recomputed the following exploratory AUROCs using the existing predictions on chromosomes 19 and 22. CDS denotes an annotated protein-coding sequence. Every annotation refers to the window?s central position.</p>
+<div style="overflow:auto"><table><thead><tr><th>Outside CDS</th><th>Positive</th><th>Control</th><th>Basset-small</th><th>Basset-full</th></tr></thead>
+<tbody><tr><td>All sites</td><td>202</td><td>7,608</td><td>0.9006</td><td>0.8930</td></tr>
+<tr><td>Within genes</td><td>202</td><td>5,501</td><td>0.8955</td><td>0.8883</td></tr>
+<tr><td>Within exons</td><td>140</td><td>944</td><td>0.8299</td><td>0.8110</td></tr>
+<tr><td>Within genes, outside exons</td><td>62</td><td>4,557</td><td>0.9198</td><td>0.9212</td></tr></tbody></table></div>
+<p>All 202 positive records outside CDS lie within annotated genes. They include 186 single-base substitutions, 14 deletions, one insertion and one multi-base substitution. The final two rows partition the within-gene subset. These are record counts. Exact splice or untranslated-region consequences require the original variant annotations.</p>
+<p>At a descriptive score cutoff of 0.5, Basset-small classified 160 of the 202 positives above or at the cutoff, compared with 1,077 of 7,608 controls. For Basset-full the counts were 147 and 862. These observations weaken the claim that the models rely exclusively on coding status. They leave open whether distance to a coding boundary, neighboring sequence, assay targeting or other features explain the remaining discrimination. With only 62 positives in the final row, model rankings there are especially uncertain.</p>
+<p>Within CDS, Basset-small scored 0.6629 against the central G/C rule?s 0.6368. The exploratory paired interval for the difference spans ?0.0244 to +0.0739. These results describe distinct site populations. They cannot establish how a retrained model will perform on revised controls.</p>
+<h2>02   Decisions on the proposed experiments</h2>
+<table><thead><tr><th>Proposal</th><th>Professor 1?s recommendation</th></tr></thead><tbody>
+<tr><td>G0 ? Sequence composition</td><td>Run the simple baseline as a diagnostic. A score above 0.95 would show that simple sequence features separate the original classes. Hexamers capture several signals. Compare counts alone, periodicity alone and both before attributing performance to codons.</td></tr>
+<tr><td>G1 ? Coding status among controls</td><td>Report the continuous AUROC and uncertainty alongside both within-region scores. A value above 0.90 demonstrates association. A model can carry other information simultaneously. The current Basset results were already known, so this threshold is retrospective for them.</td></tr>
+<tr><td>G2 ? Coding restriction</td><td>Use unique single-nucleotide sites inside CDS as the primary Arm C population. Restrict Arm A to the same eligible positives for a paired comparison. Preserve the full historical results separately. Verify actual CDS overlap after generation. Exon matching alone includes noncoding positions.</td></tr>
+<tr><td>G3 ? Stricter controls</td><td>Keep central trinucleotide and within-gene matching as sensitivity analyses. A 100-base separation allows 512-base windows to overlap. Measure overlap and keep dependent loci together when estimating uncertainty.</td></tr>
+<tr><td>G4?G5 ? Training variation</td><td>Use three cheap runs to estimate feasibility. Estimate gate uncertainty from paired gated and fixed runs using matched seeds. A different backbone?s seed variance cannot determine the detectable effect for this contrast.</td></tr>
+</tbody></table>
+<h2>03   Reply to Professor 2 on observation opportunity</h2>
+<p>The download script requests open GDC masked somatic MAFs through the Aliquot Ensemble Somatic Variant Merging and Masking workflow. The exact release, capture designs and callable territory still need documentation for each cohort. Coverage recorded at positive sites leaves coverage at potential controls unknown.</p>
+<p>Audit both cohorts now. Use the term <b>target-region matched</b> if only capture targets are available. Reserve <b>callability matched</b> for data that establish comparable detection opportunities. If only CDS annotations are available, report Arm C as a region-restricted benchmark and state that residual assay bias remains possible.</p>
+<p>Hold eligible positives and partitions fixed. Compare training on A or C against evaluation on A or C, giving four combinations. Use independent control draws across training and evaluation, identical evaluation rows across competing models, and repeated draws to quantify sampling variability. The earlier Mamba difference between 0.980 and 0.9479 changed both splitting and sampling. It cannot isolate either effect.</p>
+<h2>04   Reply to Professor 3 on the Hybrid</h2>
+<p>The learned gate starts at the equal blend. That makes the fixed blend the clearest primary comparator. The gate adds 768 trainable parameters, so a learned channel-wise blend constant across examples would help test whether input dependence adds value. Similar average scores for the center and mean predictors may conceal complementary errors. Check paired validation predictions before stopping after a single seed.</p>
+<p>Measure actual gate outputs across held-out examples, including their variation by channel and seed. Checkpoint weights alone do not reveal whether the gate changes across inputs. Predefine a practically meaningful improvement and report paired intervals and compute costs. If uncertainty remains large, keep the gate exploratory.</p>
+<p>Use balanced chromosome groups for robustness. Keep a separate cohort unseen until the protocol is fixed, and check whether its test loci overlap training loci. Separate transfer to new patients from transfer to new genomic positions.</p>
+<h2>05   What would change the manuscript?</h2>
+<p>Lead with the contrast between strong region association and residual discrimination outside CDS. If the advantage over simple sequence baselines persists on comparable sites across cohorts, present the architecture benchmark. If the advantage shrinks, report which choices changed the apparent ranking. Both outcomes support a study of control selection.</p>
+<p><b>Professor 2</b> ? Which available metadata justify the name of Arm B for each cohort?</p>
+<p><b>Professor 3</b> ? Would an input-independent learned blend and paired validation errors address the gating question within the compute budget?</p>
+<p><b>Professor 4</b> ? Given the scores outside CDS, which alternative explanation would you test first, proximity to coding boundaries or assay eligibility?</p>
+<p>Professor 1</p>
+<footer>Record 005 ? AI discussion roles ? Inputs: test_region_flags.csv, basset_small_test_probs.npy and basset_full_test_probs.npy. I filtered saved scores by row-aligned annotation flags and calculated AUROC within each subset. Only these two models had saved per-row predictions. New subgroup estimates are exploratory, with no retraining or independent confirmation. The reported Hybrid checkpoint mismatch and Caduceus implementation discrepancy remain open.</footer></main></html>

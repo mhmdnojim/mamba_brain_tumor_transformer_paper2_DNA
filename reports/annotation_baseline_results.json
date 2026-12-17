@@ -1,0 +1,275 @@
+{
+  "selected_model": "gradient boosting",
+  "val_auroc": {
+    "logistic": 0.994,
+    "gradient boosting": 0.9944
+  },
+  "features": [
+    "in_cds",
+    "in_exon",
+    "in_pc_exon",
+    "in_nc_exon",
+    "in_utr",
+    "in_gene",
+    "in_pc_gene",
+    "win_has_cds",
+    "win_has_exon",
+    "n_cds_bases",
+    "n_exon_bases",
+    "n_pc_exon_bases",
+    "n_utr_bases",
+    "log1p_dist_cds",
+    "log1p_dist_exon",
+    "log1p_dist_pc_exon",
+    "has_cds_edge_dist",
+    "log1p_cds_edge_dist",
+    "has_exon_edge_dist",
+    "log1p_exon_edge_dist"
+  ],
+  "strata": {
+    "full test": {
+      "n_pos": 7902,
+      "n_neg": 7901,
+      "auroc": {
+        "annotation only (gradient boosting)": 0.9834,
+        "Basset-small": 0.9446,
+        "Basset-full": 0.9427,
+        "exon-base count": 0.8873,
+        "coding flag": 0.9687
+      }
+    },
+    "centre in CDS": {
+      "n_pos": 7700,
+      "n_neg": 293,
+      "auroc": {
+        "annotation only (gradient boosting)": 0.5906,
+        "Basset-small": 0.6629,
+        "Basset-full": 0.654,
+        "exon-base count": 0.5472,
+        "coding flag": 0.5
+      }
+    },
+    "centre in an exon": {
+      "n_pos": 7840,
+      "n_neg": 1237,
+      "auroc": {
+        "annotation only (gradient boosting)": 0.8988,
+        "Basset-small": 0.8565,
+        "Basset-full": 0.8497,
+        "exon-base count": 0.3802,
+        "coding flag": 0.8726
+      }
+    },
+    "centre outside CDS": {
+      "n_pos": 202,
+      "n_neg": 7608,
+      "auroc": {
+        "annotation only (gradient boosting)": 0.9834,
+        "Basset-small": 0.9006,
+        "Basset-full": 0.893,
+        "exon-base count": 0.8764,
+        "coding flag": 0.5
+      }
+    },
+    "no CDS base in window": {
+      "n_pos": 84,
+      "n_neg": 6835,
+      "auroc": {
+        "annotation only (gradient boosting)": 0.9757,
+        "Basset-small": 0.9009,
+        "Basset-full": 0.8865,
+        "exon-base count": 0.9002,
+        "coding flag": 0.5
+      }
+    },
+    "no CDS in window, centre in exon": {
+      "n_pos": 83,
+      "n_neg": 722,
+      "auroc": {
+        "annotation only (gradient boosting)": 0.8499,
+        "Basset-small": 0.8459,
+        "Basset-full": 0.8242,
+        "exon-base count": 0.2763,
+        "coding flag": 0.5
+      }
+    },
+    "no CDS in window, centre not in exon": {
+      "n_pos": 1,
+      "n_neg": 6113,
+      "auroc": {
+        "annotation only (gradient boosting)": 0.3377,
+        "Basset-small": 0.4158,
+        "Basset-full": 0.4643,
+        "exon-base count": 0.4625,
+        "coding flag": 0.5
+      }
+    }
+  },
+  "probs_npy": "reports\\annotation_baseline_test_probs.npy",
+  "annotation_csv_sha256": {
+    "train": "df9e3f35488d6f91c6decd225f4586166d5a61e3baa413ce6235fe45f735a9bb",
+    "val": "891e0f7c5bdec344752738c9cf8d154c96947347afc52d36e574d68ae0a7b8c9",
+    "test": "8d5ec8421eaf9471b4759cd823ca66095f245174e4a5af1ea64da506566747d9"
+  },
+  "bootstrap": {
+    "no CDS in window, centre in exon": {
+      "n_blocks": 90,
+      "draws": 5000,
+      "usable_resamples": 5000,
+      "seed": 42,
+      "values": {
+        "annotation only (gradient boosting)": {
+          "estimate": 0.849882,
+          "ci_low": 0.723073,
+          "ci_high": 0.914197
+        },
+        "Basset-small": {
+          "estimate": 0.845935,
+          "ci_low": 0.78523,
+          "ci_high": 0.908863
+        },
+        "Basset-full": {
+          "estimate": 0.824192,
+          "ci_low": 0.756718,
+          "ci_high": 0.883114
+        },
+        "exon-base count": {
+          "estimate": 0.276266,
+          "ci_low": 0.168176,
+          "ci_high": 0.462795
+        },
+        "coding flag": {
+          "estimate": 0.5,
+          "ci_low": 0.5,
+          "ci_high": 0.5
+        },
+        "Basset-small minus annotation only (gradient boosting)": {
+          "estimate": -0.003947,
+          "ci_low": -0.093067,
+          "ci_high": 0.148885
+        },
+        "Basset-full minus annotation only (gradient boosting)": {
+          "estimate": -0.02569,
+          "ci_low": -0.117327,
+          "ci_high": 0.125148
+        },
+        "exon-base count minus annotation only (gradient boosting)": {
+          "estimate": -0.573616,
+          "ci_low": -0.730863,
+          "ci_high": -0.297775
+        },
+        "coding flag minus annotation only (gradient boosting)": {
+          "estimate": -0.349882,
+          "ci_low": -0.414197,
+          "ci_high": -0.223073
+        }
+      }
+    },
+    "no CDS base in window": {
+      "n_blocks": 96,
+      "draws": 5000,
+      "usable_resamples": 5000,
+      "seed": 42,
+      "values": {
+        "annotation only (gradient boosting)": {
+          "estimate": 0.975744,
+          "ci_low": 0.941261,
+          "ci_high": 0.991106
+        },
+        "Basset-small": {
+          "estimate": 0.900898,
+          "ci_low": 0.8564,
+          "ci_high": 0.938577
+        },
+        "Basset-full": {
+          "estimate": 0.886548,
+          "ci_low": 0.832442,
+          "ci_high": 0.924558
+        },
+        "exon-base count": {
+          "estimate": 0.900162,
+          "ci_low": 0.879953,
+          "ci_high": 0.929069
+        },
+        "coding flag": {
+          "estimate": 0.5,
+          "ci_low": 0.5,
+          "ci_high": 0.5
+        },
+        "Basset-small minus annotation only (gradient boosting)": {
+          "estimate": -0.074846,
+          "ci_low": -0.119596,
+          "ci_high": -0.028367
+        },
+        "Basset-full minus annotation only (gradient boosting)": {
+          "estimate": -0.089196,
+          "ci_low": -0.143641,
+          "ci_high": -0.043673
+        },
+        "exon-base count minus annotation only (gradient boosting)": {
+          "estimate": -0.075582,
+          "ci_low": -0.104367,
+          "ci_high": -0.03118
+        },
+        "coding flag minus annotation only (gradient boosting)": {
+          "estimate": -0.475744,
+          "ci_low": -0.491106,
+          "ci_high": -0.441261
+        }
+      }
+    },
+    "centre in CDS": {
+      "n_blocks": 89,
+      "draws": 5000,
+      "usable_resamples": 5000,
+      "seed": 42,
+      "values": {
+        "annotation only (gradient boosting)": {
+          "estimate": 0.590586,
+          "ci_low": 0.55132,
+          "ci_high": 0.631517
+        },
+        "Basset-small": {
+          "estimate": 0.662907,
+          "ci_low": 0.627682,
+          "ci_high": 0.696126
+        },
+        "Basset-full": {
+          "estimate": 0.653959,
+          "ci_low": 0.618361,
+          "ci_high": 0.689638
+        },
+        "exon-base count": {
+          "estimate": 0.547216,
+          "ci_low": 0.510265,
+          "ci_high": 0.587778
+        },
+        "coding flag": {
+          "estimate": 0.5,
+          "ci_low": 0.5,
+          "ci_high": 0.5
+        },
+        "Basset-small minus annotation only (gradient boosting)": {
+          "estimate": 0.072321,
+          "ci_low": 0.022993,
+          "ci_high": 0.120384
+        },
+        "Basset-full minus annotation only (gradient boosting)": {
+          "estimate": 0.063374,
+          "ci_low": 0.009446,
+          "ci_high": 0.113202
+        },
+        "exon-base count minus annotation only (gradient boosting)": {
+          "estimate": -0.04337,
+          "ci_low": -0.096051,
+          "ci_high": 0.01336
+        },
+        "coding flag minus annotation only (gradient boosting)": {
+          "estimate": -0.090586,
+          "ci_low": -0.131517,
+          "ci_high": -0.05132
+        }
+      }
+    }
+  }
+}

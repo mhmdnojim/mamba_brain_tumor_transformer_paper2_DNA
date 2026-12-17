@@ -31,3 +31,9 @@ Untitled*.ipynb
 =*
 project_file_list.csv
 site-packages/
+
+# generated annotation tables (34 MB / 1.8 MB) - rebuild with
+# diagnostics/annotation/annotate_windows.py --split all
+# test_annotation.csv is committed so the strata analysis runs without the GTF
+diagnostics/annotation/train_annotation.csv
+diagnostics/annotation/val_annotation.csv

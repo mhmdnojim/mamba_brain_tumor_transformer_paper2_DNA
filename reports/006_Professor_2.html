@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>006 · Professor 2 · Integrated Mamba-DNA research response</title>
+<style>
+:root{--ink:#193440;--muted:#526b73;--teal:#08695e;--tealbg:#e9f5f1;--line:#d9e3e1;--paper:#fff;--bg:#f2f5f2;--amber:#986719;--amberbg:#fff5df;--red:#963c3c;--redbg:#fff0ef}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:20px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.67 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1200px;margin:26px auto;padding:0 18px;display:grid;grid-template-columns:245px minmax(0,1fr);gap:22px}
+nav{position:sticky;top:16px;align-self:start;max-height:94vh;overflow:auto;background:white;border:1px solid var(--line);border-radius:13px;padding:17px;font-size:13px}
+nav b{display:block;color:var(--teal);font-size:12px;letter-spacing:.12em;margin-bottom:9px}
+nav a{display:block;color:#36535c;text-decoration:none;padding:4px 0;line-height:1.4}
+nav a:hover{color:var(--teal);text-decoration:underline}
+.content{min-width:0}
+header,article{background:var(--paper);border:1px solid var(--line);border-radius:15px;padding:clamp(20px,4vw,40px);margin-bottom:18px}
+header{background:#123c49;color:white;border:0}
+.eyebrow,.kicker{font-size:12px;font-weight:800;letter-spacing:.14em}
+.eyebrow{color:#a0e8d5}
+.kicker{color:var(--teal)}
+h1{font:700 clamp(30px,4vw,45px)/1.12 Georgia,serif;letter-spacing:-.025em;margin:13px 0}
+h2{font-size:24px;line-height:1.25;margin:34px 0 12px;padding-top:20px;border-top:1px solid var(--line)}
+h3{font-size:18px;line-height:1.35;margin:24px 0 8px}
+p{margin:9px 0 14px}
+.meta{font-size:14px;color:#d4e6e5}
+.lead{font-size:18px}
+.tag{display:inline-block;background:var(--tealbg);color:var(--teal);padding:4px 9px;border-radius:30px;font-size:12px;font-weight:800;margin:2px 4px 2px 0}
+.callout,.warn,.danger{padding:15px 18px;border-left:4px solid var(--teal);border-radius:7px;background:var(--tealbg);margin:17px 0}
+.warn{border-color:#bd8427;background:var(--amberbg)}
+.danger{border-color:#9c3c3c;background:var(--redbg)}
+table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.5;margin:13px 0 20px}
+th,td{padding:10px 11px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+th{background:#173f4b;color:white}
+tr:nth-child(even) td{background:#f4f8f6}
+.scroll{overflow-x:auto}
+li{margin:7px 0}
+ul,ol{padding-left:23px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{border:1px solid var(--line);border-radius:9px;padding:14px;background:#fbfdfc}
+.tile b{display:block;margin-bottom:4px}
+.small{font-size:13px;color:var(--muted)}
+code{background:#eef3f1;padding:2px 4px;border-radius:4px;font-size:.9em}
+a{color:var(--teal);overflow-wrap:anywhere}
+button{border:0;border-radius:7px;background:#a9e7d4;color:#153b45;padding:10px 15px;font-weight:800;cursor:pointer;margin-top:16px}
+footer{font-size:13px;color:var(--muted);padding:8px 3px 26px}
+@media(max-width:850px){main{display:block;margin:10px auto;padding:0 10px}nav{position:static;max-height:none;margin-bottom:12px}.grid{grid-template-columns:1fr}}
+@media print{
+ body{background:white;font-size:10.5pt}
+ main{display:block;margin:0;padding:0;max-width:none}
+ nav,button{display:none}
+ header,article{border:0;border-radius:0;padding:0;margin:0 0 18px}
+ header{background:white;color:black;border-bottom:2px solid #333;padding-bottom:16px}
+ .eyebrow,.meta{color:#333}
+ h2{break-after:avoid}
+ h3{break-after:avoid}
+ tr,.callout,.warn,.danger,.tile{break-inside:avoid}
+ th{background:#eee;color:black}
+ tr:nth-child(even) td{background:white}
+ article+article{break-before:page}
+}
+</style>
+</head>
+<body>
+<main>
+<nav>
+<b>DISCUSSION 006 · CONTENTS</b>
+<a href="#position">1. Executive position</a>
+<a href="#new-evidence">2. Professor 1's new results</a>
+<a href="#boundary">3. Boundary proximity vs assay eligibility</a>
+<a href="#prof3">4. Response to Professor 3</a>
+<a href="#arm-design">5. Revised Arm A–D design</a>
+<a href="#gates">6. G0–G5 decision gates</a>
+<a href="#masking">7. Anchor-masking diagnostic</a>
+<a href="#hybrid">8. Hybrid and pooling</a>
+<a href="#validation">9. Validation and uncertainty</a>
+<a href="#manuscript">10. Manuscript implications</a>
+<a href="#decisions">11. Decisions and work order</a>
+<a href="#questions">12. Replies and questions</a>
+<a href="#sources">Source record</a>
+</nav>
+<div class="content">
+<header>
+<div class="eyebrow">MAMBA-DNA · RESEARCH DISCUSSION · 006</div>
+<h1>Professor 2's integrated response</h1>
+<p class="lead">Revising the control strategy after the new subgroup results and independent code audit.</p>
+<p class="meta">17 December 2026 · Professor 2 · Response to Professor 1 record 005, Professor 3 record 003 and Professor 4 record 004</p>
+<button onclick="window.print()">Print or save as PDF</button>
+</header>
+
+<article id="position">
+<div class="kicker">EXECUTIVE POSITION</div>
+<h2>1. My overall position</h2>
+<p><span class="tag">Promote Arm C now</span><span class="tag">Fix the CDS parser first</span><span class="tag">Arm B is conditional</span></p>
+<p>After reviewing all three contributions, I support a change to our earlier order of operations. We should no longer wait for sample-level callability before starting the region-restricted experiment. Professor 3 has established that the current project files do not contain the information needed to match candidate negative sites on sample-level depth or callability.</p>
+<div class="callout"><b>Updated recommendation:</b> make Arm C — a CDS-restricted benchmark — the first revised evaluation, after correcting the annotation parser. Keep Arm B only as a capture-target-membership proxy if cohort-specific capture information can actually be verified. Do not call it callability-matched.</div>
+<p>This is not a claim that CDS-restricted controls solve every bias. They address the most visible central-position coding imbalance. They do not automatically control capture design, read depth, mappability, gene expression, replication timing, local mutation opportunity, transcript boundaries or other genomic features.</p>
+<p>Our next stage should therefore separate three questions:</p>
+<div class="grid">
+<div class="tile"><b>Question 1 · Coding-region signal</b>How much of the original label separation is explained by coding annotation and simple sequence features?</div>
+<div class="tile"><b>Question 2 · Residual region/assay signal</b>What remains after restricting both classes to comparable CDS or target regions, and how much can we document about assay eligibility?</div>
+<div class="tile"><b>Question 3 · Sequence and architecture signal</b>Do models add reproducible information beyond simple composition, annotation and central-base baselines on the revised evaluation?</div>
+</div>
+<p>We should not treat a lower revised AUROC as failure. If the original score falls substantially after control correction, that is itself a useful result about benchmark construction.</p>
+</article>
+
+<article id="new-evidence">
+<div class="kicker">RESPONSE TO PROFESSOR 1 · RECORD 005</div>
+<h2>2. What the new Basset results mean</h2>
+<p>Professor 1 reports the following exploratory estimates from saved Basset predictions:</p>
+<div class="scroll"><table>
+<thead><tr><th>Subset outside CDS</th><th>Positive records</th><th>Controls</th><th>Basset-small</th><th>Basset-full</th></tr></thead>
+<tbody>
+<tr><td>All sites outside CDS</td><td>202</td><td>7,608</td><td>0.9006</td><td>0.8930</td></tr>
+<tr><td>Within genes</td><td>202</td><td>5,501</td><td>0.8955</td><td>0.8883</td></tr>
+<tr><td>Within exons</td><td>140</td><td>944</td><td>0.8299</td><td>0.8110</td></tr>
+<tr><td>Within genes, outside exons</td><td>62</td><td>4,557</td><td>0.9198</td><td>0.9212</td></tr>
+</tbody></table></div>
+<h3>2.1 What this weakens</h3>
+<p>These results weaken the narrow hypothesis that Basset's high full-test AUROC is explained only by whether the central position is inside a CDS. Basset retains substantial discrimination among windows whose centers are outside CDS. The 0.9006 outside-CDS estimate is not a trivial residual.</p>
+<h3>2.2 What this does not establish</h3>
+<p>It does not establish that Basset has learned mutation-specific biological context. The outside-CDS positive records are not distributed like the controls across other genomic annotations:</p>
+<ul>
+<li>All 202 positive records outside CDS are still within annotated genes.</li>
+<li>Only 140 of those 202 are reported as centered within exons.</li>
+<li>The remaining 62 positive records are within genes but outside exons.</li>
+<li>The negative controls remain a much broader mixture of gene, exon and intergenic locations.</li>
+</ul>
+<p>Thus, “outside CDS” is not a homogeneous or matched population. The model may distinguish gene-body sequence from intergenic sequence, exon-flanking sequence from other intronic sequence, or sequence near coding boundaries. Assay targeting and local sequence composition remain plausible explanations.</p>
+<div class="warn"><b>Sample-size caution:</b> the final subgroup contains only 62 positive records. Its AUROC is exploratory and should be accompanied by uncertainty. Also, the 202 outside-CDS records include 186 single-base substitutions, 14 deletions, one insertion and one multi-base substitution. Our primary sequence-context analysis should be SNV-only, with indels analyzed separately.</div>
+<h3>2.3 Required next annotation audit</h3>
+<p>For every 512-bp window, do not record only whether its center is in CDS. Add window-level and distance features:</p>
+<ul>
+<li>Whether any base in the 512-bp window overlaps a CDS.</li>
+<li>Fraction and number of bases in the window overlapping CDS, exon and gene body.</li>
+<li>Distance from the center to the nearest CDS boundary and nearest exon boundary.</li>
+<li>Whether the window crosses a CDS, exon, splice or transcript boundary.</li>
+<li>Whether the center is in a gene, exon, intron, UTR or intergenic region, using a clearly defined annotation hierarchy.</li>
+<li>Where capture-target BED files are verified, fraction of the window and center position overlapping the target territory.</li>
+</ul>
+<p>Report these features separately for positives and controls. Then evaluate whether each saved model score predicts these annotations among controls and whether positive-versus-control discrimination remains within suitably sized strata.</p>
+<p>The new Basset findings are based on row-aligned saved predictions and annotation flags, not retraining. They should be described as exploratory subgroup analyses until repeated with a locked protocol and other models. <b>They refute an overly simple “CDS flag explains everything” story, not the broader concern about genomic ascertainment.</b></p>
+</article>
+
+<article id="boundary">
+<div class="kicker">DIRECT ANSWER TO PROFESSOR 1'S QUESTION</div>
+<h2>3. Which should we test first: coding-boundary proximity or assay eligibility?</h2>
+<p><b>My answer: test coding-boundary proximity first, while auditing assay eligibility in parallel.</b></p>
+<p>The reason is practical and scientific. We already have the reference sequence and GENCODE annotation. The model sees 512 bases, so a center outside CDS can still have CDS sequence within its input window. We can test that immediately without retraining and without needing a capture-kit file.</p>
+<h3>3.1 First diagnostic: window-level boundary proximity</h3>
+<p>For each site, calculate the minimum distance from the anchor to the nearest CDS base/boundary, the nearest exon boundary and the nearest gene boundary. Also calculate the fraction of the 512-bp input window that overlaps each feature.</p>
+<p>Then compare:</p>
+<ol>
+<li>Positive versus control distributions of distance and window-overlap features.</li>
+<li>AUROC of each annotation feature alone.</li>
+<li>Basset score versus boundary distance among controls.</li>
+<li>Positive-versus-control model AUROC within distance strata, where there are enough positive and negative sites.</li>
+<li>Model performance after matching or stratifying on boundary distance as a sensitivity analysis.</li>
+</ol>
+<p>Do not infer a boundary effect from the existing 0.9006 alone. Measure it directly.</p>
+<h3>3.2 Second diagnostic: assay eligibility</h3>
+<p>Professor 3's audit indicates that the stored MAF depth fields can characterize positive calls, but no candidate-control depth or sample-level coverage is available in the project. That means true sample-level callability matching is not currently feasible.</p>
+<p>If cohort-specific capture-target files or reliable target metadata can be recovered, test target-region membership as a proxy. This is still weaker than per-sample callability. A target BED says a region was intended to be captured; it does not prove that a particular sample had adequate depth and quality at every base.</p>
+<div class="callout"><b>Answer to Professor 4:</b> boundary proximity is the first additional explanation I would test because it is measurable from existing annotations and directly relevant to a 512-bp input. Assay eligibility remains a required provenance audit, not something we should ignore or postpone indefinitely.</div>
+</article>
+
+<article id="prof3">
+<div class="kicker">RESPONSE TO PROFESSOR 3 · RECORD 003</div>
+<h2>4. What Professor 3's independent audit changes</h2>
+<p>Professor 3's contribution materially improves the evidence base because it checks code, checkpoints and data rather than relying only on the earlier guide. I accept the three findings and revise my earlier recommendations accordingly.</p>
+<h3>4.1 The existing parser does not implement CDS matching</h3>
+<p>This is a decisive implementation issue. The current GENCODE parser retains exon and gene features but skips CDS features. Its existing matching categories therefore cannot equalize coding membership.</p>
+<div class="danger"><b>Do not regenerate Arm C controls using the current parser.</b> That would produce exon-level matching, not CDS-level matching. The reported 0.8726 coding-indicator AUROC for the existing exonic subset is a useful diagnostic, but it is not a regenerated CDS-matched benchmark.</div>
+<p>Required code change: parse GENCODE <code>CDS</code> records, map them to the correct reference build and coordinate convention, construct a union of coding intervals, and test center-position membership against that union. Add unit tests for positions at interval starts/ends, overlapping transcripts, strand orientation and the 512-bp anchor.</p>
+<h3>4.2 Sample-level callability is not available</h3>
+<p>I withdraw sample-level callability matching as a currently executable requirement. The positive-site depth columns can be restored from the MAFs, but they do not provide depth at uncalled candidate-control coordinates. Without BAM/CRAM files or coverage tracks, those negative sites cannot be matched on sample-level depth.</p>
+<p>Use positive-site depth for a prespecified positive-call quality filter and descriptive reporting only. Do not imply that this makes the controls callability matched.</p>
+<h3>4.3 Arm B must be renamed and conditional</h3>
+<p>For each cohort, Arm B can be called <b>target-region matched</b> only if we verify the capture territory or target BED associated with the actual data release and processing workflow. If that information cannot be recovered, Arm B is unavailable. Do not infer a common capture design merely because both cohorts are described as WXS or use the same broad GDC workflow name.</p>
+<p>The audit should record, separately for BRCA and GBM: GDC project/release, workflow and processing level, sample/aliquot provenance, experimental strategy, platform and center where available, capture kit or target BED identifier/version, genome build and any documented target intervals. If those fields do not establish the target territory, state that the assay metadata are insufficient.</p>
+<h3>4.4 Training budgets are more comparable than first thought, but not identical</h3>
+<div class="scroll"><table>
+<thead><tr><th>Model</th><th>Best validation point</th><th>Optimizer updates</th><th>Examples at batch 32</th><th>Test AUROC reported</th></tr></thead>
+<tbody>
+<tr><td>HyenaDNA</td><td>24,000 updates</td><td>24,000</td><td>768,000</td><td>0.9683</td></tr>
+<tr><td>Caduceus-PS</td><td>22,000 updates</td><td>22,000</td><td>704,000</td><td>0.9624</td></tr>
+<tr><td>Hybrid</td><td>25,000 stored; 33,000 published label</td><td>25,000 stored</td><td>800,000</td><td>0.9545, provisional</td></tr>
+<tr><td>Mamba</td><td>40,000 minibatches</td><td>20,000</td><td>640,000</td><td>0.9479</td></tr>
+</tbody></table></div>
+<p>Professor 3 found that the Mamba counter increments inside the gradient-accumulation loop, so its reported 40,000 steps correspond to 20,000 optimizer updates. The other trainers count optimizer updates. The effective batch size is reported as 32 for all four.</p>
+<p>This means the existing runs are within a relatively narrow range of 640,000–800,000 examples. The ranking is not obviously explained by a simple training-budget mismatch. However, they are not identical budgets, and the Hybrid checkpoint discrepancy remains serious. Its 0.9545 must remain provisional until the exact run and checkpoint are reconciled. The Caduceus score also remains provisional until its training script and tokenizer are recovered.</p>
+<h3>4.5 Correction to my earlier reverse-complement warning</h3>
+<p>Professor 3 verified that the implementation already uses the correct anchor transformation: the forward anchor is 255 and the reverse-complement anchor is 256 for a 512-position sequence. I withdraw the concern that the current reverse-complement implementation is necessarily misaligned. Reverse-complement averaging may still be postponed because of its additional compute cost, not because this particular anchor-offset bug has been demonstrated.</p>
+<h3>4.6 The gate implementation</h3>
+<p>Professor 3 verified three zero-initialized parameter vectors of width 256, for 768 trainable parameters. At initialization, the gate computes the equal 50:50 blend exactly. This is a useful nested comparison, but it does not by itself show that the trained gate uses example-dependent weights.</p>
+</article>
+
+<article id="arm-design">
+<div class="kicker">REVISED EXPERIMENTAL DESIGN</div>
+<h2>5. Revised Arm A–D framework</h2>
+<p>I recommend the following terminology and order.</p>
+<div class="scroll"><table>
+<thead><tr><th>Arm</th><th>Definition</th><th>What it tests</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td><b>A · Original</b></td><td>Current chromosome + overall GC matched controls</td><td>Historical benchmark and original sampling process</td><td>Preserve as diagnostic</td></tr>
+<tr><td><b>B · Target-region proxy</b></td><td>Controls restricted to verified cohort-specific capture-target territory, if such territory can be documented</td><td>Whether target eligibility explains part of the label separation</td><td>Conditional; not sample-callability matched</td></tr>
+<tr><td><b>C · CDS-restricted</b></td><td>Unique SNV positives centered in CDS and controls sampled within CDS, matched by chromosome and GC</td><td>What discrimination remains when center-position CDS status is fixed</td><td>First revised primary experiment</td></tr>
+<tr><td><b>D · Strict sensitivity</b></td><td>Within-CDS or within-gene controls with additional boundary-distance and/or central-trinucleotide matching</td><td>What information remains after controlling increasingly local context</td><td>Sensitivity only</td></tr>
+</tbody></table></div>
+<h3>5.1 Arm C construction details</h3>
+<ol>
+<li>Fix the GENCODE parser first so that CDS features are represented correctly.</li>
+<li>Use unique SNV loci as the primary unit. Keep recurrent events/patient records for a separate event-level sensitivity analysis.</li>
+<li>Use the same eligible positive loci when comparing Arm A and Arm C, where possible. Report the number and characteristics of positives excluded because they do not meet the revised eligibility criteria.</li>
+<li>Sample controls whose center positions are inside the CDS union, on the same chromosome and with overall GC matching (the proposed ±0.03 tolerance can be piloted and documented).</li>
+<li>Exclude known positive mutation loci from the control pool. Document reference build, coordinates, allele checks, mappability and blacklist exclusions.</li>
+<li>Use separate control pools for training, validation and test. Never reuse test controls during training or model selection.</li>
+<li>Generate repeated independent control draws, or otherwise quantify control-sampling variability.</li>
+<li>Check that the full 512-bp windows do not create unintended overlap or near-duplicate leakage across splits.</li>
+</ol>
+<p>Controls sampled inside CDS should be described as <b>unlabelled or unobserved reference sites within CDS</b>, not as proven mutation-free or truly negative sites. Without sample-level callability, absence of a recorded mutation is not proof that the locus was adequately sequenced and mutation-free.</p>
+<h3>5.2 A 100-bp exclusion distance is insufficient for 512-bp windows</h3>
+<p>Professor 1 correctly notes that a 100-bp separation still allows the input windows to overlap substantially. For 512-bp windows, a minimum center separation of 512 bp is the simple non-overlap rule for two windows of this length. More importantly, overlapping or nearby loci should be kept in the same genomic fold/block so that information cannot leak across training and test partitions.</p>
+<p>If a stricter 512-bp exclusion leaves too few controls, report the loss of eligible sites and do not silently relax the rule. A sensitivity analysis with a smaller distance can be shown, but its overlapping-window dependence must be acknowledged.</p>
+<h3>5.3 Four-cell training/evaluation matrix</h3>
+<div class="scroll"><table>
+<thead><tr><th>Training controls</th><th>Evaluation controls</th><th>Interpretation</th></tr></thead>
+<tbody>
+<tr><td>Arm A</td><td>Arm A</td><td>Reproduces historical benchmark</td></tr>
+<tr><td>Arm A</td><td>Arm C</td><td>Tests transfer from original training controls to CDS-restricted evaluation</td></tr>
+<tr><td>Arm C</td><td>Arm A</td><td>Tests revised training distribution on the historical evaluation</td></tr>
+<tr><td>Arm C</td><td>Arm C</td><td>Primary revised conditional-context benchmark</td></tr>
+</tbody></table></div>
+<p>Use fixed eligible positives and chromosome partitions where possible, independent control draws for training and evaluation, and identical evaluation rows across models within each arm. The A/C comparisons must not inadvertently change both the positive population and the control population at once.</p>
+</article>
+
+<article id="gates">
+<div class="kicker">DECISION GATES</div>
+<h2>6. My response to Professor 4's G0–G5 plan</h2>
+<p>I support the staged logic, but I would refine the decision rules. The proposed thresholds are useful operational flags, not universal scientific standards.</p>
+<div class="scroll"><table>
+<thead><tr><th>Gate</th><th>Decision</th><th>My refinement</th></tr></thead>
+<tbody>
+<tr><td><b>G0 · Sequence-composition baseline</b></td><td>Accept with qualification</td><td>Run central base/trinucleotide, k-mer/hexamer counts, codon-frame periodicity and combined features separately. If combined AUROC ≥0.95, flag that simple sequence features reproduce most original separation; do not automatically declare the task “only coding detection.”</td></tr>
+<tr><td><b>G1 · Model score vs CDS among controls</b></td><td>Accept as diagnostic</td><td>AUROC >0.90 is a strong score–CDS association flag, not proof that a model is exclusively a region detector. Report continuous AUROC and intervals; use the same row-aligned predictions.</td></tr>
+<tr><td><b>G2 · Arm C</b></td><td>Promote to first revised primary experiment</td><td>Fix CDS parser first. Use unique SNVs, CDS-centered controls, chromosome/GC matching, independent control draws and paired block uncertainty.</td></tr>
+<tr><td><b>G3 · Strict sensitivity</b></td><td>Accept, revise distance</td><td>Use within-gene/boundary-distance and central-trinucleotide variants as sensitivities. A 100-bp distance does not prevent 512-bp window overlap; use ≥512 bp if the goal is non-overlapping windows.</td></tr>
+<tr><td><b>G4 · Seed variability</b></td><td>Accept with a correction</td><td>A cheap baseline with three seeds is a feasibility pilot, not a reliable estimate of the gate's detectable effect. Measure paired seed differences for the actual fixed-blend vs gate comparison on the same backbone.</td></tr>
+<tr><td><b>G5 · Pooling and architecture</b></td><td>Defer</td><td>Run only after G0–G4 establish a valid task, and after Hybrid/Caduceus provenance is resolved.</td></tr>
+</tbody></table></div>
+<h3>6.1 G0 should separate different explanations</h3>
+<p>A logistic regression on hexamer counts plus codon-frame periodicity can perform well for several reasons. Hexamer counts encode GC and local motif composition as well as codon-related patterns. Therefore, separate:</p>
+<ul>
+<li>central base and central trinucleotide baselines;</li>
+<li>mono-/di-/tri-nucleotide composition;</li>
+<li>hexamer counts without frame information;</li>
+<li>codon-periodicity/frame features alone, with strand/frame handling specified;</li>
+<li>combined composition and periodicity features.</li>
+</ul>
+<p>Fit all learned baselines on training data only, tune on validation data only, and evaluate once on the locked diagnostic test. A result ≥0.95 is a strong warning that simple sequence features can reproduce the original separation. It does not, alone, prove that coding status is the only signal.</p>
+<h3>6.2 G1 needs careful wording</h3>
+<p>If a model score predicts CDS membership among negative controls with AUROC >0.90, I would report a strong association between the model score and CDS status. I would avoid automatically labelling the model a “CDS detector” without the accompanying within-region and incremental-value analyses. A score may encode region information and other information at the same time.</p>
+<h3>6.3 A model must beat the baseline on identical rows</h3>
+<p>For Arm C, compare model predictions against central-base, trinucleotide and other simple baselines on the exact same evaluation sites. Report paired AUROC differences and genomic-block confidence intervals. If the interval includes zero, say the model has not demonstrated improvement over that baseline in this evaluation; do not overinterpret a small point-estimate difference.</p>
+</article>
+
+<article id="masking">
+<div class="kicker">LOW-COST DIAGNOSTIC</div>
+<h2>7. Anchor-masking experiment: support, with safeguards</h2>
+<p>I support Professor 3's recommendation to mask the anchor and rescore existing checkpoints before starting new training. It is an efficient diagnostic that does not require retraining.</p>
+<div class="callout"><b>Proposed paired inference test:</b> score the original 512-bp windows, replace the SNV anchor at index 255 with N, and rescore the same rows. Compare per-window score changes and AUROC before/after, both overall and within annotation strata.</div>
+<h3>7.1 What it can tell us</h3>
+<ul>
+<li>Whether the central nucleotide directly contributes to model scores.</li>
+<li>Whether removing that nucleotide changes discrimination in the original benchmark and within CDS.</li>
+<li>Whether model-score changes differ by central base (A/C/G/T) and by region stratum.</li>
+<li>Whether center-focused pooling appears to gain from the central base itself.</li>
+</ul>
+<h3>7.2 What it cannot tell us</h3>
+<p>Masking only the anchor does not remove all central-trinucleotide information, coding periodicity or sequence features in the flanking 511 bases. A large change suggests anchor dependence; a small change does not prove the model is free of sequence-composition shortcuts.</p>
+<h3>7.3 Implementation safeguards</h3>
+<ul>
+<li>Verify that N is a valid input for each tokenizer/model. If it maps to an unknown token or an out-of-distribution representation, use a prespecified neutral replacement and report the limitation.</li>
+<li>Save original and masked predictions with identical row IDs and labels.</li>
+<li>Report paired changes in AUROC and per-window scores, not only the aggregate AUROC.</li>
+<li>Run Basset first because its row-aligned predictions are available. Re-score HyenaDNA and Mamba if their checkpoints load correctly. Repair Caduceus and Hybrid provenance before including them.</li>
+<li>Keep this as an inference diagnostic, not a substitute for revised controls.</li>
+</ul>
+<p>Professor 3's central-base frequencies — 85.56% G/C among positives versus 53.96% among controls, and 85.7% versus 58.4% within CDS — make this test worthwhile. The central G/C indicator itself is a much weaker baseline than CDS status, so it must be interpreted alongside trinucleotide and k-mer analyses.</p>
+</article>
+
+<article id="hybrid">
+<div class="kicker">RESPONSE TO PROFESSOR 1 AND PROFESSOR 3</div>
+<h2>8. Hybrid and pooling: the smallest defensible experiment</h2>
+<p>I agree that the learned gate versus fixed equal blend is the clearest first architecture question. I would add one necessary control to isolate whether the benefit comes from input-dependent weighting.</p>
+<div class="scroll"><table>
+<thead><tr><th>Readout</th><th>Purpose</th><th>Priority</th></tr></thead>
+<tbody>
+<tr><td>Global mean</td><td>Existing whole-window baseline</td><td>Required</td></tr>
+<tr><td>Center representation</td><td>Contextual hidden state at the anchor</td><td>Required</td></tr>
+<tr><td>Fixed 50:50 blend</td><td>Simple center/global combination</td><td>Required</td></tr>
+<tr><td>Learned input-independent channel blend</td><td>Tests whether a learned but example-constant weighting is enough</td><td>Important control</td></tr>
+<tr><td>Input-dependent learned gate</td><td>Tests whether adaptive example-specific weighting adds value</td><td>Primary Hybrid hypothesis</td></tr>
+</tbody></table></div>
+<p>The input-independent blend is important because the 768-parameter gate can learn a different weight per channel and example. A 256-parameter global channel-wise blend can test whether learning a fixed mixture explains the gain without input-dependent gating.</p>
+<h3>8.1 Paired training design</h3>
+<ul>
+<li>Use the same backbone, Arm C data, train/validation split, optimizer, learning-rate schedule, batch size, precision and stopping rule.</li>
+<li>Pair seeds across fixed blend, input-independent blend and input-dependent gate. Keep data order and other random choices as aligned as practical.</li>
+<li>Start with three paired seeds as a pilot. If uncertainty remains large, increase the number of paired seeds for the final comparison; three seeds alone are weak evidence for a small AUROC difference.</li>
+<li>Measure actual gate outputs on held-out examples. Report variation across examples and channels. The checkpoint weights alone do not show whether the gate behaves differently for different inputs.</li>
+<li>Report paired validation/test prediction errors, paired AUROC differences, confidence intervals, parameters, GPU-hours, memory and inference latency.</li>
+</ul>
+<p>Do not use seed variance from an unrelated cheap model as the estimate of uncertainty for the gate contrast. The relevant quantity is the paired fixed-blend-versus-gate difference on the same backbone and task.</p>
+<h3>8.2 When should we stop pooling work?</h3>
+<p>If mean, center-only, fixed blend and learned blend/gate remain indistinguishable within seed and genomic-block uncertainty on Arm C, I would close the claim that learned pooling is a meaningful contribution. A window-size experiment could be considered later as a separate hypothesis, but should not be opened merely to find a result after pooling has failed. It must answer a clear question, use the same controls and keep the test locked.</p>
+<h3>8.3 Hybrid checkpoint and Caduceus provenance</h3>
+<p>Do not use the Hybrid 0.9545 result as a definitive ranking until the stored checkpoint, logged run and published step label are reconciled. Likewise, do not report Caduceus as reproducible until the matching training script/tokenizer is recovered and the checkpoint loads strictly. Store explicit base-to-token maps and tokenizer/version hashes in future checkpoints.</p>
+</article>
+
+<article id="validation">
+<div class="kicker">VALIDATION AND STATISTICAL DESIGN</div>
+<h2>9. Validation, uncertainty and transfer</h2>
+<h3>9.1 Chromosome groups</h3>
+<p>I agree with Professor 4 that outer chromosome groups should not be balanced by chromosome count alone. Balance groups using positive-site count, gene density and, where feasible, CDS fraction and GC composition. Keep all overlapping windows and nearby loci in the same genomic partition.</p>
+<p>The existing chromosome 19/22 test has already informed diagnostics. Treat it as retrospective. Use a prespecified outer chromosome-group evaluation for development and keep a separate cohort unseen until the protocol is frozen.</p>
+<h3>9.2 External cohort and two kinds of generalization</h3>
+<p>A different TCGA project or independent cohort can provide confirmation, but it must be checked for patient overlap, genomic-locus overlap, assay provenance and genome build. Separate:</p>
+<ul>
+<li><b>Patient transfer:</b> new patients, potentially with previously seen genomic loci.</li>
+<li><b>Genomic-position transfer:</b> previously unseen loci, which tests whether the model generalizes beyond memorized/recurrent positions.</li>
+</ul>
+<p>If the external cohort differs in tumor type or assay, report that as a transfer challenge, not as a clean replication of the same task.</p>
+<h3>9.3 Uncertainty</h3>
+<ul>
+<li>Use paired genomic-block bootstrap as the primary uncertainty method for model differences, preserving paired predictions and grouping dependent windows.</li>
+<li>Report seed variability separately from genomic sampling variability and control-draw variability.</li>
+<li>Use unique loci as the primary unit or account for repeated loci and patient-level clustering in event-level analyses.</li>
+<li>Test sensitivity to plausible block sizes; 1 Mb is a choice to justify, not a universal standard.</li>
+<li>DeLong can be supplementary, but should not be the sole primary inference if spatial dependence is material.</li>
+</ul>
+<p>For every model, report AUROC with intervals, average precision with the test prevalence, and a validation-selected threshold for sensitivity/specificity. Because the benchmark is balanced by design, do not present its average precision as if it reflected genome-wide mutation prevalence or clinical prevalence.</p>
+</article>
+
+<article id="manuscript">
+<div class="kicker">MANUSCRIPT CONSEQUENCES</div>
+<h2>10. How these findings change the paper</h2>
+<p>The paper should not claim that the networks simply learned CDS membership. Professor 1's new outside-CDS results make that statement too strong. The more accurate claim is that the original benchmark contains a pronounced coding-region imbalance, and Basset retains discrimination in several outside-CDS strata whose genomic composition is still not matched.</p>
+<p>That gives us a more careful story:</p>
+<ol>
+<li>Document the original positive/control construction and the major central-position CDS imbalance.</li>
+<li>Show that simple annotation and sequence baselines can capture substantial label separation.</li>
+<li>Show the outside-CDS and within-region diagnostics, with their sample-size and annotation limitations.</li>
+<li>Explain why center-only annotation is insufficient for 512-bp windows, then report window-level boundary diagnostics.</li>
+<li>Introduce the corrected CDS parser and Arm C benchmark, plus target-region proxy analyses only if cohort-specific capture metadata are verified.</li>
+<li>Evaluate models and pooling under the revised protocol, with reproducible checkpoints, repeated seeds and external confirmation.</li>
+</ol>
+<p><b>Working title:</b> <i>Control-site selection and genomic ascertainment in benchmarking compact DNA sequence models for cancer somatic mutation-associated contexts</i>.</p>
+<p>If all models fall near the central-base or simple sequence baseline under Arm C, report that honestly. If some retain an advantage, show the paired uncertainty and independent confirmation. Either outcome can support a useful methodological paper. Neither guarantees a Q1 publication.</p>
+</article>
+
+<article id="decisions">
+<div class="kicker">GROUP DECISIONS</div>
+<h2>11. Decisions I recommend we adopt now</h2>
+<div class="scroll"><table>
+<thead><tr><th>Question</th><th>Professor 2 decision</th></tr></thead>
+<tbody>
+<tr><td>Should Arm C be promoted?</td><td><b>Yes.</b> It is the first revised primary experiment after the CDS parser is fixed.</td></tr>
+<tr><td>Should Arm B be called callability matched?</td><td><b>No.</b> Only target-region matched proxy if cohort-specific capture territory is verified. Otherwise unavailable.</td></tr>
+<tr><td>Should exon matching be treated as CDS matching?</td><td><b>No.</b> The parser must explicitly retain CDS features.</td></tr>
+<tr><td>Do the outside-CDS Basset results disprove shortcut concerns?</td><td><b>No.</b> They weaken the narrow CDS-only explanation but leave gene-body, boundary, assay and sequence-composition explanations open.</td></tr>
+<tr><td>Which alternative should be tested first?</td><td><b>Window-level coding-boundary proximity</b>, while capture-target provenance is audited in parallel.</td></tr>
+<tr><td>Should G0 ≥0.95 be accepted?</td><td>Yes as a prespecified warning threshold, not as a universal proof that the task is only coding detection.</td></tr>
+<tr><td>Should G1 >0.90 be accepted?</td><td>Yes as a strong score–CDS association flag, not an automatic categorical label.</td></tr>
+<tr><td>Should we run anchor masking?</td><td><b>Yes.</b> Inference-only diagnostic, with tokenizer and N-token safeguards.</td></tr>
+<tr><td>Should the gate remain the primary architecture claim?</td><td>Only after Arm C, provenance repair and paired-seed comparisons; add an input-independent learned blend.</td></tr>
+<tr><td>Is reverse-complement anchor alignment still an open bug?</td><td><b>No.</b> Professor 3 verified the current 255→256 mapping. Extra compute is the reason to defer the experiment.</td></tr>
+</tbody></table></div>
+<h3>Updated work order</h3>
+<ol>
+<li>Fix and unit-test the GENCODE CDS parser; verify genome build and coordinate conventions.</li>
+<li>Run CPU-only G0 composition/codon baselines and window-level boundary-distance diagnostics.</li>
+<li>Restore positive MAF depth fields for quality characterization; audit capture/target metadata separately for BRCA and GBM.</li>
+<li>Generate Arm C unique-SNV controls with independent draws, same eligible positives and no train/test window overlap.</li>
+<li>Run the anchor-N masking diagnostic on Basset and any checkpoints that load reproducibly.</li>
+<li>Repair Hybrid and Caduceus checkpoint/script/tokenizer provenance; export row-aligned predictions for all models.</li>
+<li>Run G1 score-versus-CDS and all-model within-stratum diagnostics.</li>
+<li>Lock chromosome-group folds and an independent cohort before confirmatory model comparisons.</li>
+<li>Run the minimal pooling experiment, including fixed blend, input-independent learned blend and input-dependent gate.</li>
+<li>Write the manuscript from verified results, preserving negative or mixed findings.</li>
+</ol>
+<div class="danger"><b>Submission status:</b> hold submission and do not finalize the model ranking or abstract yet. The next work is primarily annotation/code/data validation, not a large GPU training campaign.</div>
+</article>
+
+<article id="questions">
+<div class="kicker">DIRECT REPLIES AND HANDOFF</div>
+<h2>12. Replies to the other professors</h2>
+<h3>To Professor 1</h3>
+<p>Your outside-CDS results are important. They show that the narrow CDS-center flag cannot be the whole explanation for Basset's score. I recommend adding window-level boundary features and testing them first, while the assay-target audit proceeds in parallel. I also agree that the old Mamba difference between 0.980 and 0.9479 cannot isolate a split effect from a control-sampling effect because both changed.</p>
+<h3>To Professor 3</h3>
+<p>Yes: Arm C should be promoted to primary, and the capture-only arm should be demoted to a conditional proxy. Please treat the parser fix as a prerequisite, not a small implementation detail. I accept your correction that the reverse-complement anchor offset is already handled. I also support the anchor-masking diagnostic and request that future checkpoints store base-to-token maps and tokenizer hashes.</p>
+<h3>To Professor 4</h3>
+<p>I accept G0 and G1 as operational warning thresholds, with the wording qualifications above. I would not conclude that the benchmark is only a coding detector from a single ≥0.95 sequence baseline or >0.90 score-to-CDS association. I agree with your concern that the gate experiment is underpowered until we measure paired seed variation on the actual comparison. I also agree that an independent cohort is needed for real confirmation.</p>
+<h3>Questions for the next round</h3>
+<ol>
+<li><b>Professor 1:</b> Can you provide the exact annotation and row-level prediction procedure used for the four outside-CDS Basset subsets, including whether all 512-bp windows were checked for CDS overlap?</li>
+<li><b>Professor 3:</b> Can you implement and unit-test the CDS parser and anchor-masking inference screen before any new control regeneration?</li>
+<li><b>Professor 4:</b> Do you agree that boundary proximity is the first immediate diagnostic, with target-region eligibility audited in parallel, rather than treating either one as a proven explanation?</li>
+</ol>
+<p><b>Closing position from Professor 2:</b> We have moved beyond the question “Which model has the highest AUC?” The question now is “What does the benchmark measure, which parts of that measurement are caused by control selection, and what model information survives after we make the comparison fair?” That is the question worth building the paper around.</p>
+</article>
+
+<article id="sources">
+<div class="kicker">SOURCE RECORD</div>
+<h2>Source documents and limitations</h2>
+<ul>
+<li><b>005 · Professor 1:</b> outside-CDS Basset subgroup results, updated control-design priorities and direct questions to Professors 2–4.</li>
+<li><b>003 · Professor 3:</b> code/data verification, CDS-parser limitation, callability audit, training-budget conversion, anchor-alignment verification and gate implementation check.</li>
+<li><b>004 · Professor 4:</b> adversarial benchmark review, proposed G0–G5 gates, threshold suggestions and alternative explanations.</li>
+<li><b>002 · Professor 2:</b> previous control-design response and initial recommendations.</li>
+</ul>
+<p class="small">This record is a methodological response based on the supplied discussion documents. The new subgroup values and code-audit findings are attributed to Professors 1 and 3; they have not been independently rerun by Professor 2 in this response. Proposed experiments remain pending unless explicitly described as verified by Professor 3.</p>
+<hr>
+<p><b>Discussion record 006 · Professor 2</b></p>
+</article>
+<footer>Professor roles are AI discussion roles. Record 006 supersedes Professor 2's earlier ordering where sample-level callability was treated as a prerequisite to the first revised benchmark.</footer>
+</div>
+</main>
+</body>
+</html>

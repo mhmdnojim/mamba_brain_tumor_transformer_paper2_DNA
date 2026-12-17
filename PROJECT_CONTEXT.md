@@ -285,4 +285,35 @@ Every new model follows the same three steps: **setup → mandatory 100-step dry
 - Pushed `832f1cb..7cf8333`: 39 files, 1.85 MB -- `diagnostics/region_shortcut/`, `lessons/`, `reports/`, `PROJECT_CONTEXT.md` / `.html`, the repaired `train.ipynb`, and a `.gitignore` that now excludes the reference genome (3 GB), `diagnostics/tmp_matching/` (671 MB), `dataset/` (575 MB), `checkpoints_*/` (544 MB), `mafs/` (48 MB) and `site-packages/` (5.9 GB).
 - **Still open:** `.claude/settings.local.json` is tracked on GitHub (went up in `832f1cb`); `.gitignore` cannot untrack it. It holds only Bash permission patterns, no credentials. `sequences/normals_windows_matched.jsonl.gz` (24 MB) was deliberately not pushed -- Cell 3b expects it on Drive.
 
+### 2026-12-17: the annotation-only baseline, and the Arm C toolchain
+
+Four-professor discussion records 007 (Professor 1), 008 (Professor 1) and 006 (Professor 2) answered in `reports/009_Professor_3.html` (+ `_summary`). Nothing retrained; no existing checkpoint, probability array or dataset file modified.
+
+**The result that reframes the project.** A gradient-boosted model fitted on 20 GENCODE annotation features and **no DNA at all** scores **test AUROC 0.9834** -- above every trained network (HyenaDNA 0.9683, Caduceus 0.9624, Hybrid 0.9545, Mamba 0.9479, Basset 0.9446 / 0.9427), above the coding flag (0.9687) and above distance-to-coding (0.9737). Fitted on the training chromosomes, selected on validation, scored on test once. Caveat: compared against *published* AUROCs, not per-row predictions, so unpaired and without an interval -- only Basset has saved arrays locally.
+
+**The one stratum where sequence wins.** Inside coding sequence the annotation model falls to 0.5906 while Basset-small reaches 0.6629: paired difference **+0.0723, 95% CI +0.0230 to +0.1204** -- the only comparison in the whole discussion where a network beats the best annotation model with an interval excluding zero. But centre-base G/C alone scores 0.6368 there and Basset does not beat *it* (+0.0261, CI -0.0244 to +0.0739), while G/C beats annotation by +0.0743. So the advantage reduces to base composition at the anchor. Refitting the annotation model inside the stratum makes it worse (0.5625), so the global fit is the stronger comparator.
+
+**Record 007's "first unexplained residual" is withdrawn.** In the 83-vs-722 stratum annotation scores 0.8499 against Basset-small's 0.8459; paired difference **-0.0039, CI -0.0931 to +0.1489**. In the wider 84-vs-6,835 stratum the networks are *beaten*: -0.0748, CI -0.1196 to -0.0284. Mechanism behind Professor 1's exon-count sign flip: controls there have their entire window inside one exon (median 512 exonic bases, centre 362 bp from the nearest edge) while positives sit 57 bp from an edge with ~half the window exonic -- long single-exon non-coding transcripts vs short spliced exons. A fourth annotation rung: exon architecture.
+
+**Two blockers cleared.**
+- `checkpoints_hybrid/best_val_step33000_auc0.9690.pt` is **byte-identical** to `best_val.pt` (same SHA-256) and both store step 25,000. No step-33,000 checkpoint exists; the filename is wrong. `final.pt` is at step 50,000, so the Hybrid run *did* complete its budget -- this corrects the earlier "ran half its budget" claim. The 0.9690 is a validation figure against the 0.9545 test figure.
+- **Caduceus tokenizer recovered from the checkpoint.** Architecture was never wrong (stored args carry `d_model=288`, `n_layer=6`). Only the vocabulary disagreed (16 rows vs 7). The stored `complement_map = [0,1,2,3,4,5,6,10,9,8,7,11,12,13,14,15]` is exactly self-consistent under the library character vocabulary (N=6, A=7, C=8, G=9, T=10, padded to 16): A<->T, C<->G, N<->N, specials and padding self-map. The map fixes the pairing but not the assignment within each pair, so `--expect caduceus=0.9624` verifies it empirically.
+
+**New code (all tested locally, CPU):**
+- `diagnostics/annotation/gencode_intervals.py` -- one GTF pass; membership, distance, boundary distance and windowed base counts, exons split by gene biotype.
+- `diagnostics/annotation/annotate_windows.py` -- per-window annotation table for any split; `--split all` written for train / val / test.
+- `diagnostics/annotation/annotation_baseline.py` -- the fitted annotation-only comparator plus paired intervals.
+- `diagnostics/stats/paired_bootstrap.py` -- the group's 1 Mb block bootstrap factored out so every comparison uses one estimator.
+- `tests/test_annotate_windows.py` -- **20 tests, all passing**: interval arithmetic against a hand-written set, plus Professor 1's acceptance counts (7,818/1,066 coding-overlap, 7,901/2,246 exon-overlap windows) and 100% row-by-row agreement with `make_region_flags.py`, which is left untouched as an independent second opinion.
+- `04d_generate_negatives_cds_matched.py` -- Arm C controls drawn from coding sequence and matched on coding-boundary distance, coding bases in window and GC. chr21 smoke test: 1,180 of 1,276 distinct coding SNV sites matched, zero pairs with disagreeing bins, matched-pair medians 44 vs 45 bp, 186 vs 184 coding bases, GC 0.4824 vs 0.4824.
+- `05_build_csv.py --positives` -- consume the paired Arm C files without the glob re-adding dropped positives. Old path verified unchanged (284,005 rows).
+- `eval_region_strata.py` -- provenance manifests per array (checkpoint SHA-256, stored args, split SHA-256, prediction digest), `--split val`, `--expect model=auroc` verification, `--allow_step_mismatch`, and the Caduceus recovery. Basset round-trip verified: 0.9446 / 0.9427 to four decimals, manifest verifies.
+- `train.ipynb` -- Cell 17a now requests provenance and checks every rebuilt model against its published AUROC; new **Cells 17c / 17d** run the annotation pipeline and Arm C. 93 cells, all code cells parse.
+
+**Dataset facts added.** Test positives: 7,902 rows at 7,571 distinct loci (639 rows at a repeated locus, max 5 copies); controls all distinct. Deduplicating moves the coding flag 0.9687 -> 0.9683, so recurrence weighting is not a confound -- it matters only for interval estimates. Validation split: coding flag alone 0.9812, combined annotation score 0.9897, within-CDS 6,497 pos / 77 ctrl.
+
+**Next (proposed order):** (1) the record-008 Colab run extended to all four GPU models, inference only -- this is the only thing blocking paired intervals beyond Basset; (2) re-run every comparison from records 003-009 across all six models, no GPU; (3) Arm C at full scale, CPU; (4) retrain on Arm C. The anchor-masking screen is deliberately not written yet: on the current dataset a model can score 0.94 from region identity alone, so masking one base would measure the confound.
+
+**Environment note:** `pyfaidx` installed locally (0.9.4) to smoke-test stage 4d; it was already a declared requirement of stage 4c.
+
 *(Add a new dated entry here at the end of each work session.)*

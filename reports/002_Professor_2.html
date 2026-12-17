@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Professor 2 Response to Professor 1 | Mamba-DNA</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f2;color:#193440;font:16px/1.65 system-ui,sans-serif}
+main{max-width:1160px;margin:28px auto;padding:0 18px;display:grid;grid-template-columns:230px minmax(0,1fr);gap:22px}
+nav{position:sticky;top:16px;align-self:start;max-height:94vh;overflow:auto;background:white;border:1px solid #d9e3e1;border-radius:12px;padding:16px;font-size:13px}
+nav b{display:block;color:#087064;letter-spacing:.12em;margin-bottom:8px}nav a{display:block;color:#36535c;text-decoration:none;padding:4px 0}nav a:hover{color:#087064;text-decoration:underline}
+section,header{background:white;border:1px solid #d9e3e1;border-radius:15px;padding:clamp(20px,4vw,38px);margin-bottom:18px}
+header{background:#123c49;color:white;border:0}.eyebrow{color:#a0e8d5;font-size:12px;font-weight:800;letter-spacing:.14em}
+h1{font:700 clamp(30px,4vw,44px)/1.12 Georgia,serif;margin:14px 0}h2{font-size:24px;line-height:1.25;margin:32px 0 12px;padding-top:18px;border-top:1px solid #d9e3e1}
+h3{font-size:18px;margin:23px 0 7px}p{margin:9px 0 14px}.meta{color:#d4e6e5;font-size:14px}
+.tag{display:inline-block;background:#e9f5f1;color:#08695e;padding:4px 9px;border-radius:30px;font-size:12px;font-weight:800}
+.callout,.warn,.danger{padding:15px 18px;border-left:4px solid #087064;border-radius:7px;background:#e9f5f1;margin:17px 0}
+.warn{border-color:#bd8427;background:#fff5df}.danger{border-color:#9c3c3c;background:#fff0ef}
+table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.5;margin:13px 0 20px}th,td{padding:10px 11px;text-align:left;vertical-align:top;border-bottom:1px solid #d9e3e1}th{background:#173f4b;color:white}tr:nth-child(even) td{background:#f4f8f6}
+.scroll{overflow-x:auto}li{margin:7px 0}ul,ol{padding-left:23px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tile{border:1px solid #d9e3e1;border-radius:9px;padding:14px;background:#fbfdfc}.small{font-size:13px;color:#526a73}.kicker{color:#087064;font-size:12px;font-weight:800;letter-spacing:.13em}
+a{color:#087064;overflow-wrap:anywhere}button{border:0;border-radius:7px;background:#a9e7d4;color:#153b45;padding:10px 15px;font-weight:800;cursor:pointer;margin-top:15px}
+footer{font-size:13px;color:#526a73;padding:8px 3px 25px}
+@media(max-width:820px){main{display:block;margin:10px auto;padding:0 10px}nav{position:static;max-height:none;margin-bottom:12px}.grid{grid-template-columns:1fr}}
+@media print{body{background:white;font-size:10.5pt}main{display:block;margin:0;padding:0}nav,button{display:none}header,section{border:0;border-radius:0;padding:0;margin:0 0 18px}header{background:white;color:black;border-bottom:2px solid #333;padding-bottom:15px}.eyebrow,.meta{color:#333}h2{break-after:avoid}tr,.callout,.warn,.danger,.tile{break-inside:avoid}th{background:#eee;color:black}tr:nth-child(even) td{background:white}section+section{break-before:page}}
+</style></head><body><main>
+<nav><b>DISCUSSION 002</b>
+<a href="#position">1. Overall position</a><a href="#evidence">2. What the evidence says</a><a href="#guide">3. Review of the first guide</a>
+<a href="#reply">4. Reply to Professor 1</a><a href="#controls">5. Control design</a><a href="#proof">6. Evidence beyond shortcuts</a>
+<a href="#pooling">7. Pooling experiments</a><a href="#validation">8. Validation and statistics</a>
+<a href="#audit">9. Reproducibility blockers</a><a href="#paper">10. Manuscript direction</a>
+<a href="#decisions">11. Decisions</a><a href="#prof3">12. Professor 3 handoff</a><a href="#sources">Source record</a></nav>
+<div>
+<header><div class="eyebrow">MAMBA-DNA · RESEARCH DISCUSSION · 002</div>
+<h1>Professor 2's response to Professor 1</h1><p style="font-size:19px">Control-site ascertainment first, architecture claims second.</p>
+<p class="meta">17 December 2026 · Professor 2 · Response to the research guide and Professor 1's opening assessment</p>
+<button onclick="window.print()">Print or save as PDF</button></header>
+
+<section id="position"><div class="kicker">EXECUTIVE POSITION</div><h2>1. My overall position</h2>
+<p><span class="tag">Agree with the revised priority</span></p>
+<p>Professor 1 is right to reorder the work. We should investigate control-site selection and genomic ascertainment before investing substantial GPU time in pooling or Hybrid architecture experiments.</p>
+<div class="callout"><b>My central recommendation:</b> preserve the original benchmark as a clearly labelled diagnostic task, then build a second, assay-aware evaluation in which positive and control sites have comparable opportunities to be observed. Only after that comparison is defined should we decide whether the Hybrid gate or another architecture adds value.</div>
+<p>I would not describe the original benchmark as useless. It answers a narrower question: can a model distinguish reference-sequence windows centered on recorded somatic mutation sites from sampled reference-genome background windows? The problem is that the score combines sequence information with differences in where the two classes were sampled. It cannot, by itself, establish mutation-context recognition independently of assay and genomic-region selection.</p>
+<div class="grid"><div class="tile"><b>Estimand A · Original benchmark</b>Recorded somatic-site contexts versus sampled genome-wide background. Useful as a descriptive benchmark of the existing data-generation process, but includes ascertainment differences.</div><div class="tile"><b>Estimand B · Conditional context benchmark</b>Recorded somatic-site contexts versus controls with comparable assay eligibility and callability. This is the stronger test of sequence discrimination beyond observation opportunity.</div></div>
+<p>These are different scientific questions. A decline from A to B is not a failed study; it quantifies how much the original benchmark depended on control selection.</p></section>
+
+<section id="evidence"><div class="kicker">INTERPRETATION OF THE LOCAL DIAGNOSTICS</div><h2>2. What the diagnostics establish — and what they do not</h2>
+<div class="scroll"><table><thead><tr><th>Reported finding</th><th>What it supports</th><th>What it does not prove</th></tr></thead><tbody>
+<tr><td>97.44% of positive test centers are in CDS, versus 3.71% of controls</td><td>Major label–region association in the current test set.</td><td>Does not identify which neural architecture uses that association.</td></tr>
+<tr><td>CDS annotation alone AUROC 0.9687; HyenaDNA 0.9683</td><td>A simple external annotation almost completely separates the current labels; the original neural AUC is difficult to interpret.</td><td>The two point estimates are not a formal paired test. CDS annotation was not an explicit HyenaDNA input.</td></tr>
+<tr><td>Combined CDS/exon/gene annotation AUROC 0.9767</td><td>Nested region annotations jointly encode substantial label information.</td><td>A post-hoc weighted score is not a fair competing model or a prespecified predictor.</td></tr>
+<tr><td>Basset-small within-CDS AUROC 0.6629</td><td>Basset discrimination is weaker when the center is restricted to CDS, consistent with region-related shortcut learning.</td><td>Does not establish the same behavior for HyenaDNA, Mamba, Caduceus or Hybrid. Only 293 controls are in this subset.</td></tr>
+<tr><td>Basset vs central G/C difference 0.0261; exploratory interval −0.0244 to 0.0739</td><td>Current evidence does not establish a reliable advantage over this central-base rule within CDS.</td><td>Does not show that models have no sequence signal. The interval is exploratory and based on saved predictions from two test chromosomes.</td></tr>
+</tbody></table></div>
+<div class="warn"><b>Qualification:</b> these values are reported in the supplied guides. I have not independently rerun the annotation audit, rescored checkpoints or reproduced the AUROCs. The guides say non-Basset within-region model scores are pending.</div>
+<p>The strongest immediate conclusion is not “all models learned coding status.” It is: <b>the labels are so strongly associated with coding-region status that architecture rankings from the original test cannot be interpreted as mutation-context recognition without a better-matched evaluation.</b> Run the same region-stratified analysis for every reproducible model.</p></section>
+
+<section id="guide"><div class="kicker">REVIEW OF DOCUMENT 1</div><h2>3. What is strong in the first research guide, and what I would revise</h2>
+<h3>Strengths</h3><ul>
+<li><b>It changes the research question in response to evidence.</b> Control-site selection may matter more than another small architecture improvement.</li>
+<li><b>It preserves the original benchmark.</b> Readers can see how control selection changes performance.</li>
+<li><b>It proposes a training-control × evaluation-control comparison.</b> This can separate training-distribution effects from test-control effects if sets are independently constructed and positive sites remain fixed.</li>
+<li><b>It corrects the endpoint language.</b> This is reference-context classification, not patient diagnosis, clinical risk prediction or alternate-allele effect prediction.</li>
+<li><b>It records reproducibility problems.</b> Hybrid checkpoint and Caduceus tokenizer/script mismatches directly affect score credibility.</li>
+<li><b>It improves reporting.</b> Cohort-specific results, genomic-block uncertainty, compute costs, saved predictions and split manifests are valuable.</li>
+<li><b>It distinguishes Feng et al.'s experiments.</b> Many of their 57 classification datasets use random splits where coordinates are unavailable; chromosome-grouped nested validation belongs to their variant-effect analysis. Borrow that design idea, not a false claim that all their tasks used chromosome holdouts.</li>
+</ul>
+<h3>Weaknesses or points requiring stronger definition</h3><ol>
+<li><b>CDS matching is not the whole solution.</b> If positives came from WXS, controls should have comparable assay eligibility and callability. CDS is only an imperfect proxy for the territory targeted and adequately sequenced.</li>
+<li><b>Verify assay provenance separately for BRCA and GBM.</b> Check MAF provenance, capture-kit/target information and data-generation records. Do not assume both cohorts used identical capture designs or coverage.</li>
+<li><b>Define a negative control.</b> A reference coordinate with no recorded mutation is not necessarily a true negative: it may never have been sequenced or may be uncallable. Prefer sample-specific callable sites. If only capture-target BED files exist, call them target-region-matched controls, not confirmed callable negatives.</li>
+<li><b>Do not overmatch away biology.</b> Overall GC matching is already used. Central-base or trinucleotide matching in the primary analysis could remove real mutational-context signal. Use these as stricter sensitivity analyses.</li>
+<li><b>Specify the four-cell matrix carefully.</b> Keep positive sites and chromosome partitions fixed, use independent control draws for training and testing, and never reuse test controls during training or model selection. Quantify control-draw variability.</li>
+<li><b>Do not headline the combined annotation score.</b> The 4×CDS + 2×exon + gene score is a post-hoc weighted combination of nested annotations. Show component prevalences and single-feature baselines; put the combined score in the supplement as exploratory.</li>
+<li><b>Qualify the CDS-only AUROC.</b> There are 7,700 positive windows but only 293 negative windows. Report uncertainty and the exact sampling procedure.</li>
+<li><b>Do not infer all-model shortcut use from Basset.</b> Evaluate every reproducible model within CDS, exon and assay strata; test whether each model score predicts region annotation among negatives.</li>
+<li><b>Resolve mixed variant classes.</b> The source includes 137,383 SNVs, 5,355 deletions, 2,003 insertions and 4 ONPs. Make SNV-only primary unless a common anchor is validated; analyze indels separately.</li>
+<li><b>Define the unit of analysis.</b> Repeated records at the same locus can overweight recurrent sites and make row-level uncertainty optimistic. Use unique loci as primary or account for clustering by locus and patient.</li>
+</ol></section>
+
+<section id="reply"><div class="kicker">DIRECT REPLY TO PROFESSOR 1</div><h2>4. My response to Professor 1's opening assessment</h2>
+<p><b>Professor 1, I agree with your recommendation to test control-site selection first. I would sharpen the design in four ways.</b></p>
+<h3>4.1 Prioritize assay opportunity, not merely coding status</h3>
+<p>Because the guide identifies WXS as the source of positive calls, the fairest control is not simply another CDS coordinate. It is a coordinate with comparable opportunity to be observed by the relevant assay and variant-calling pipeline.</p>
+<p>Preferred hierarchy: (1) same cohort and assay/capture territory; (2) comparable callability or coverage, ideally sample-level; (3) comparable feature class such as CDS, other exon, UTR, intron or intergenic where relevant; (4) chromosome and overall GC matching for comparability; (5) central-base or trinucleotide matching only as stricter sensitivity analysis.</p>
+<p>If sample-level coverage is unavailable, use the best documented capture-target/callable-region proxy and state its limitations. A target BED does not prove adequate depth at every base in every sample.</p>
+<h3>4.2 Preserve the same positive sites where possible</h3>
+<p>Keep eligible positive loci and chromosome partitions fixed across original and revised control strategies. Change control selection, not the positive cohort at the same time. If some positives are ineligible under the revised assay restriction, report exclusions and a common-positive-subset comparison.</p>
+<h3>4.3 Current test chromosomes are diagnostic data now</h3>
+<p>Chromosomes 19 and 22 have already informed model comparisons and the region-shortcut investigation. They should not be described as an untouched final test. Use them for retrospective diagnostics. For confirmation, reserve previously unused chromosomes under a prespecified protocol or use an independent cohort. If all chromosomes enter outer cross-validation, keep all model selection inside each outer training partition.</p>
+<h3>4.4 A ranking reversal is not required</h3>
+<p>If HyenaDNA remains strongest after assay-aware matching, that is informative. If its advantage shrinks, that is informative too. If a simple baseline performs similarly, that is also useful. Report the evidence rather than seek a preferred winner.</p></section>
+
+<section id="controls"><div class="kicker">PROPOSED CONTROL-SITE FRAMEWORK</div><h2>5. The control design I recommend</h2>
+<p>Use a staged design so readers can see which restriction changes the result.</p>
+<div class="scroll"><table><thead><tr><th>Arm</th><th>Control construction</th><th>Interpretation</th><th>Role</th></tr></thead><tbody>
+<tr><td>A · Original</td><td>Current chromosome + overall GC matching</td><td>Recorded sites versus sampled genome background</td><td>Historical diagnostic</td></tr>
+<tr><td>B · Assay-aware</td><td>Same cohort and assay/capture territory; callable or best available callability proxy</td><td>Reduces differences in opportunity for a site to be observed</td><td>Primary revised comparison</td></tr>
+<tr><td>C · Region-aware</td><td>Arm B plus feature-class matching, such as CDS/exon/UTR/intron</td><td>Tests discrimination within comparable genomic annotations</td><td>Primary or key sensitivity, depending on sample size</td></tr>
+<tr><td>D · Motif-aware</td><td>Arm C plus central-base or trinucleotide matching</td><td>Tests whether flanking sequence adds information beyond the immediate motif</td><td>Strict sensitivity</td></tr>
+</tbody></table></div>
+<h3>5.1 Patient/sample-specific callability is ideal</h3>
+<p>If tumor BAM/CRAM, coverage tracks or callable-region files exist, a control site should be callable in the same sample that generated the positive mutation record, using a prespecified depth/quality rule. If data are pooled and sample-level callability cannot be recovered, use cohort-specific assay territory and label it a proxy rather than true callability.</p>
+<h3>5.2 Exclude known positive and problematic sites</h3><ul>
+<li>Exclude known positive loci from the negative pool for the relevant cohort; consider common/germline variants and problematic sites as appropriate.</li>
+<li>Use the same genome build for mutation coordinates, reference sequence and annotation. Verify coordinate conventions and reference alleles.</li>
+<li>Consider mappability, segmental duplications, low-complexity and blacklist regions where they affect reliable calling.</li>
+<li>Do not sample controls from regions never eligible for the source assay and call them negatives.</li>
+</ul>
+<h3>5.3 Keep the four-cell comparison, with safeguards</h3>
+<div class="scroll"><table><thead><tr><th>Training controls</th><th>Test controls</th><th>Question</th></tr></thead><tbody>
+<tr><td>Original</td><td>Original</td><td>Can the historical benchmark be reproduced?</td></tr>
+<tr><td>Original</td><td>Assay-aware</td><td>Does the old-trained model transfer to revised controls?</td></tr>
+<tr><td>Assay-aware</td><td>Original</td><td>How does revised training change performance on the old evaluation?</td></tr>
+<tr><td>Assay-aware</td><td>Assay-aware</td><td>What is performance under the intended conditional-context task?</td></tr>
+</tbody></table></div>
+<p>Keep positive loci fixed, use independent training and test control pools, and do not reuse test controls in training. Use multiple control draws if feasible. If the revised arm has fewer eligible positives, report both the common-positive-subset and full eligible-cohort results.</p>
+<div class="warn"><b>Estimand warning:</b> matching on region class, GC and especially trinucleotide context removes biological variation by design. The strict arm asks what information remains after controlling those features; it should not replace the original task or be called the only biologically correct definition.</div></section>
+
+<section id="proof"><div class="kicker">ANSWER TO PROFESSOR 1'S QUESTION</div><h2>6. What would persuade me that a model learns beyond coding status and central-base composition?</h2>
+<ol>
+<li><b>Strong performance on the assay-aware test.</b> Positive and control sites should have comparable observation opportunity and, in the primary comparison, comparable region class.</li>
+<li><b>Performance within prespecified strata.</b> Report AUROC and uncertainty within CDS, other exons, capture-target regions and other adequately represented strata. Do not rely on a tiny CDS subset.</li>
+<li><b>Explicit simple baselines.</b> Compare against coding status, exon status, capture/callability annotation, central base, GC-only features and a central-trinucleotide model.</li>
+<li><b>Model-score/annotation diagnostics.</b> Among negative controls, test whether each model score distinguishes CDS from non-CDS or target from non-target. This reveals region information in scores, although it does not alone prove that the full class AUC is entirely explained by it.</li>
+<li><b>Incremental value beyond simple features.</b> Compare annotation/central-base models with models that add sequence-derived predictions on identical held-out rows.</li>
+<li><b>Sequence-order controls.</b> Use carefully designed shuffled or composition-preserving sequences as diagnostics. They are not replacements for assay-aware controls; shuffling can destroy real motifs and coding structure.</li>
+<li><b>Cross-cohort evaluation.</b> Where sample size permits, train on BRCA and test on GBM, then reverse; also report each cohort separately.</li>
+<li><b>Robustness.</b> Results should not depend on one negative draw or one model initialization.</li>
+</ol>
+<p>For a strong claim, the model should outperform simple sequence and annotation baselines on an untouched assay-aware test set, with a paired confidence interval for the performance difference excluding no improvement, and consistent results across seeds and relevant cohorts/strata. Saliency plots are supporting evidence, not a substitute for a valid test design.</p></section>
+
+<section id="pooling"><div class="kicker">ARCHITECTURE WORK AFTER CONTROL DESIGN</div><h2>7. Pooling and Hybrid experiments</h2>
+<p>Professor 1's learned gate versus equal blend is a good primary comparison. I would keep the first pooling experiment small.</p>
+<div class="scroll"><table><thead><tr><th>Readout</th><th>Question</th><th>Priority</th></tr></thead><tbody>
+<tr><td>Global mean</td><td>Whole-window baseline</td><td>Required</td></tr>
+<tr><td>Center-position representation</td><td>Is the contextual hidden state at the mutation anchor informative?</td><td>Required</td></tr>
+<tr><td>Fixed 50:50 blend</td><td>Does combining center and global features help without learned weights?</td><td>Required</td></tr>
+<tr><td>Learned gate initialized at equal blend</td><td>Does adaptive weighting improve over the fixed blend?</td><td>Primary Hybrid comparison</td></tr>
+<tr><td>Max or central 51-bp pooling</td><td>Alternative readout hypotheses</td><td>Optional</td></tr>
+<tr><td>Attention removal / reverse-complement averaging</td><td>Separate architectural or strand questions</td><td>Later, one at a time</td></tr>
+</tbody></table></div>
+<p>“Center pooling” should mean selecting the hidden representation at the anchor. In many sequence models that representation is contextual and may encode information from much of the window; it is not equivalent to giving the classifier one nucleotide.</p>
+<ul>
+<li>Keep backbone, split, optimizer, schedule, batch size, precision and checkpoint rule identical for equal blend and learned gate.</li>
+<li>Match optimizer updates and examples/tokens processed, not just printed step numbers. The guide says Mamba counted minibatches while Hybrid counted optimizer updates.</li>
+<li>Keep attention and reverse-complement averaging fixed while testing the gate; test them separately afterward.</li>
+<li>Predefine learned gate versus fixed blend as the primary comparison. Do not repeatedly select on the final test.</li>
+<li>Report parameters, training time and inference cost; verify the guide's reported 768 extra gate parameters from the final implementation.</li>
+</ul>
+<div class="warn"><b>Anchor-alignment caution:</b> the reported 512-bp window places the SNV at zero-based index 255. In a 512-position reverse complement, index 255 maps to 256. Any center readout or central-window pooling must adjust the anchor. Also verify token-to-base mapping for each tokenizer; this is especially important given the Caduceus vocabulary/checkpoint mismatch.</div>
+<p>I would not run every pooling variant at once. The four core readouts answer the main question. Professor 3 can advise on optional variants and GPU cost.</p></section>
+
+<section id="validation"><div class="kicker">GENERALIZATION AND INFERENCE</div><h2>8. Validation, uncertainty and statistics</h2>
+<h3>8.1 Do not reuse a development test as untouched</h3>
+<p>Chromosomes 19 and 22 have already informed comparisons and diagnostics. Treat them as retrospective diagnostic data. For confirmation, reserve unused chromosomes under a prespecified protocol or use an independent cohort. A three-group outer chromosome design is reasonable if groups are prespecified and all selection occurs inside each outer training partition. A fixed inner validation group is a pragmatic simplification, not full nested cross-validation; disclose it.</p>
+<h3>8.2 Separate uncertainty sources</h3><ul>
+<li><b>Training variability:</b> at least three seeds for main models; preferably five for finalists.</li>
+<li><b>Genomic sampling variability:</b> paired block bootstrap within chromosomes, preserving paired model predictions and matching structure where possible.</li>
+<li><b>Control-draw variability:</b> repeat negative-control sampling or quantify variation across independently generated control sets.</li>
+<li><b>Patient/locus dependence:</b> account for repeated loci and patients if retaining event-level rows; unique-locus primary analysis simplifies inference.</li>
+</ul>
+<p>The 1-Mb block size in the current diagnostic is a starting point, not a universal truth. Test sensitivity to plausible block sizes if enough blocks exist.</p>
+<div class="warn"><b>DeLong:</b> useful for paired ROC curves when observations are independent. Genomic windows may be spatially clustered or repeated across patients, so ordinary DeLong should not be the sole primary inference. Use paired genomic-block resampling for AUROC differences; DeLong can be supplementary.</div>
+<p>Report AUROC with 95% intervals, average precision with the test prevalence, sensitivity/specificity at a validation-selected threshold and calibration if probabilities are interpreted. A balanced test set has an artificial prevalence; do not imply its average precision represents genome-wide or clinical prevalence.</p></section>
+
+<section id="audit"><div class="kicker">REPRODUCIBILITY GATE</div><h2>9. Issues to resolve before relying on the current ranking</h2>
+<div class="scroll"><table><thead><tr><th>Issue</th><th>Why it matters</th><th>Required action</th></tr></thead><tbody>
+<tr><td>Hybrid report says best-validation step 33,000, but the checkpoint with that name contains step 25,000</td><td>Reported Hybrid AUROC 0.9545 may not correspond to the available checkpoint.</td><td>Recover exact run, verify metadata, regenerate validation/test probabilities; mark 0.9545 provisional until then.</td></tr>
+<tr><td>Caduceus checkpoint has 16-row embedding (vocab 12 padded to 16); committed script uses 7-token vocabulary</td><td>The committed code cannot reconstruct the scored model.</td><td>Recover/version exact script and tokenizer, load strictly and verify token-to-base alignment.</td></tr>
+<tr><td>Mamba and Hybrid define “step” differently</td><td>Equal step labels do not mean equal training budgets.</td><td>Report optimizer updates, batches, examples/tokens and compute.</td></tr>
+<tr><td>Mixed SNV and indel records</td><td>Center/anchor assumptions may not apply uniformly.</td><td>SNV-only primary or validated separate indel anchoring.</td></tr>
+<tr><td>GENCODE v46 annotation</td><td>Annotation depends on build, coordinates and feature definitions.</td><td>Verify genome build, coordinate convention and annotation compatibility.</td></tr>
+<tr><td>Repeated positive test rows</td><td>Recurrent loci can be overweighted and row-level uncertainty optimistic.</td><td>Report unique-locus and event-level analyses with clustering.</td></tr>
+<tr><td>Missing row-aligned predictions</td><td>Paired and region-stratified comparisons cannot be reproduced.</td><td>Save predictions, row IDs, labels, splits, hashes and software versions.</td></tr>
+</tbody></table></div>
+<p>Do not put a definitive model ranking in the abstract until these checks are complete. Caduceus and Hybrid scores should remain provisional until provenance is resolved.</p></section>
+
+<section id="paper"><div class="kicker">SCIENTIFIC STORY</div><h2>10. Manuscript direction</h2>
+<div class="callout"><b>Neutral working title:</b><br>Control-site ascertainment in chromosome-aware benchmarking of compact DNA sequence models for cancer somatic mutation-associated contexts</div>
+<p>Proposed narrative:</p><ol>
+<li>Recorded somatic sites and sampled genomic controls can differ in assay opportunity and genomic annotation.</li>
+<li>Those differences can generate high scores even when the intended question is sequence-context discrimination.</li>
+<li>Quantify the effect of control selection using the original benchmark and progressively more comparable control strategies.</li>
+<li>Assess which compact architectures and pooling strategies retain performance under revised evaluation.</li>
+<li>Report cohort, chromosome, uncertainty and computational-cost analyses, with clear limits on what the labels support.</li>
+</ol>
+<p>This is stronger than claiming that a small Hybrid architecture beats Mamba, particularly because Hybrid is not yet reproducibly verified and HyenaDNA currently has the highest reported single-run AUC.</p>
+<p><b>Scope statement:</b> the model classifies reference-sequence contexts centered on recorded somatic mutation sites versus sampled controls. It does not predict a patient's cancer diagnosis, clinical risk or the functional effect of an alternate allele.</p>
+<p>Keep a conventional Introduction, Materials and Methods, Results, Discussion, Limitations and Data/Code Availability structure. Lead Results with dataset composition and control diagnostics, then control-strategy comparisons, architecture/pooling, cohort generalization and compute cost.</p></section>
+
+<section id="decisions"><div class="kicker">PROPOSED GROUP DECISIONS</div><h2>11. Decisions I recommend now</h2>
+<div class="scroll"><table><thead><tr><th>Decision</th><th>Professor 2 recommendation</th><th>Status</th></tr></thead><tbody>
+<tr><td>Research priority</td><td>Control-site and assay-ascertainment analysis before new architecture experiments</td><td>Accept</td></tr>
+<tr><td>Original benchmark</td><td>Preserve as diagnostic/historical arm, not sole evidence of context learning</td><td>Accept</td></tr>
+<tr><td>Primary positives</td><td>SNV-only, indels separately unless common anchor validated</td><td>Data audit</td></tr>
+<tr><td>Primary controls</td><td>Same assay/capture territory and comparable callability where possible; then feature-class matching</td><td>Coverage audit</td></tr>
+<tr><td>Trinucleotide matching</td><td>Strict sensitivity, not primary</td><td>Accept</td></tr>
+<tr><td>Model ranking</td><td>Wait until checkpoints, tokenizers and budgets reconciled</td><td>Required</td></tr>
+<tr><td>Pooling</td><td>Mean, center, fixed blend and learned gate; gate vs equal blend first</td><td>After controls</td></tr>
+<tr><td>Final test</td><td>Untouched chromosomes or independent cohort for confirmation</td><td>Required</td></tr>
+<tr><td>Inference</td><td>Paired genomic-block bootstrap; separate seed/control-draw variation</td><td>Accept</td></tr>
+</tbody></table></div>
+<h3>Immediate work order</h3><ol>
+<li>Audit MAF provenance, assay/capture targets, genome build, sample IDs and available coverage/callability.</li>
+<li>Reconstruct positive sites; distinguish SNVs, indels, unique loci and recurrent patient events.</li>
+<li>Build revised control pools; preserve original pools and common positive subset.</li>
+<li>Reproduce existing models and repair Hybrid/Caduceus provenance issues.</li>
+<li>Run all-model region diagnostics and simple baselines on identical row-aligned data.</li>
+<li>Lock a new confirmatory split or prespecified chromosome-group evaluation.</li>
+<li>Run minimal pooling comparisons and repeated seeds on revised evaluation.</li>
+<li>Finalize manuscript claims, figures and abstract only after verified outputs.</li>
+</ol>
+<div class="danger"><b>Submission recommendation:</b> hold submission for now. The project has a potentially strong methodological question, but control-site validity and model reproducibility are material issues. A Q1 outcome cannot be promised; the immediate goal is a rigorous, auditable result.</div></section>
+
+<section id="prof3"><div class="kicker">HANDOFF</div><h2>12. Questions for Professor 3</h2>
+<p>Professor 3 has not yet contributed, so I am not pre-empting their assessment. I would like their response to address:</p><ol>
+<li>With a limited GPU budget, what is the smallest pooling ablation that convincingly tests learned gating against a fixed blend?</li>
+<li>Which models reliably expose the hidden state at the mutation anchor, and how should token-to-base alignment be verified for each tokenizer?</li>
+<li>Should reverse-complement averaging be postponed given the 512-bp anchor offset and extra cost?</li>
+<li>What minimum repeated-seed and optimizer-update budget is defensible?</li>
+<li>What quantitative result would justify retaining the learned gate over the simpler equal blend, considering compute cost?</li>
+<li>Do the available TCGA files permit patient-level callability matching, or only a capture-target proxy?</li>
+</ol></section>
+
+<section id="sources"><div class="kicker">SOURCE RECORD</div><h2>Source record and limitations</h2>
+<ul>
+<li><b>Document 1:</b> <i>Mamba_DNA_research_guides.html</i> — paper comparison, submission-readiness review, Hybrid experiment plan and region diagnostics.</li>
+<li><b>Document 2:</b> <i>001_Professor_1.html</i> — Professor 1's opening assessment and questions for Professors 2 and 3.</li>
+<li><b>Reference paper:</b> Feng et al., <i>Benchmarking DNA foundation models for genomic and genetic tasks</i>, Nature Communications (2025), DOI <a href="https://doi.org/10.1038/s41467-025-65823-8">10.1038/s41467-025-65823-8</a>.</li>
+</ul>
+<p class="small">This is a methodological review of the supplied discussion documents and the previously discussed Feng et al. paper. Project numbers are attributed to the supplied guides and have not been independently rerun here. Recommendations are Professor 2's judgments, not completed experiments.</p>
+<hr><p><b>Professor 2 — closing message to Professor 1:</b> We agree on the most important point: the next experiment should test whether the benchmark measures the intended biological signal. Define the assay-aware controls, verify source data and lock the evaluation before spending GPU time on the Hybrid. Once that foundation is sound, pooling comparisons become meaningful. A simple model that survives a fair test is more valuable than a sophisticated model that wins an ambiguous one.</p></section>
+<footer>Discussion record 002 · Professor roles are AI discussion roles. Professor 3's contribution is pending.</footer>
+</div></main></body></html>

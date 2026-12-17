@@ -38,6 +38,8 @@ import os
 import re
 import sys
 import json
+import time
+import hashlib
 import argparse
 import importlib.util
 
@@ -61,6 +63,8 @@ MODELS = {
 def parse_args():
     p = argparse.ArgumentParser()
     p.add_argument("--root", default=DEFAULT_ROOT, help="project root")
+    p.add_argument("--split", default="test",
+                   help="which split to score: test (default) or val")
     p.add_argument("--ckpt_dir", default=None,
                    help="where the checkpoints_* folders live (default: --root)")
     p.add_argument("--models", default="all",
@@ -78,6 +82,16 @@ def parse_args():
     p.add_argument("--caduceus_dir", default="/content/work/caduceus-lib")
     p.add_argument("--overwrite", action="store_true",
                    help="replace existing .npy files with fresh scores")
+    p.add_argument("--allow_step_mismatch", action="store_true",
+                   help="score anyway when a checkpoint's filename and its stored "
+                        "step disagree; the disagreement is recorded in the manifest")
+    p.add_argument("--caduceus_tokenizer", default="auto",
+                   choices=("auto", "script", "character"),
+                   help="auto: use the character tokenizer when the checkpoint's "
+                        "embedding is wider than the script's vocabulary")
+    p.add_argument("--expect", default=None,
+                   help="comma-separated model=auroc pairs to verify, e.g. "
+                        "hyena=0.9683,mamba=0.9479")
     for m in MODELS:
         p.add_argument(f"--ckpt_{m}", default=None, help=f"explicit checkpoint for {m}")
         p.add_argument(f"--script_{m}", default=None, help=f"explicit training script for {m}")
@@ -123,10 +137,21 @@ def ckpt_args(ckpt):
     return vars(a) if hasattr(a, "__dict__") else dict(a or {})
 
 
-def check_step(path, ckpt):
+def check_step(path, ckpt, allow=False):
+    """Returns a description of a filename/step disagreement, or None.
+
+    `checkpoints_hybrid/best_val_step33000_auc0.9690.pt` is byte-identical to
+    `best_val.pt` and stores step 25000, so the name is wrong rather than the
+    weights. Recording the disagreement is more useful than refusing outright,
+    but it stays an error unless it is explicitly allowed.
+    """
     match = re.search(r"(?:^|_)step_?(\d+)(?:_|\.pt$)", os.path.basename(path))
-    if match and ckpt.get("step") != int(match[1]):
-        raise ValueError(f"filename says step {match[1]}, checkpoint says {ckpt.get('step')}")
+    if not match or ckpt.get("step") == int(match[1]):
+        return None
+    note = f"filename says step {match[1]}, checkpoint says {ckpt.get('step')}"
+    if not allow:
+        raise ValueError(note + " (pass --allow_step_mismatch to score it anyway)")
+    return note
 
 
 def check_probs(probs, labels):
@@ -136,12 +161,93 @@ def check_probs(probs, labels):
         raise ValueError(f"expected {len(labels)} finite probabilities in [0, 1]")
 
 
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def digest_array(arr):
+    return hashlib.sha256(np.ascontiguousarray(arr, dtype=np.float64).tobytes()).hexdigest()
+
+
+def manifest_path(npy_path):
+    return npy_path[:-4] + "_manifest.json"
+
+
+def write_manifest(npy_path, entry):
+    with open(manifest_path(npy_path), "w") as fh:
+        json.dump(entry, fh, indent=2)
+
+
+def verify_manifest(npy_path, probs, split_csv):
+    """Check a saved array against its manifest. Returns (ok, message)."""
+    path = manifest_path(npy_path)
+    if not os.path.exists(path):
+        return False, "no manifest; provenance unknown"
+    try:
+        with open(path) as fh:
+            m = json.load(fh)
+    except (OSError, ValueError) as exc:
+        return False, f"unreadable manifest: {exc}"
+    if m.get("probs_sha256") != digest_array(probs):
+        return False, "the array does not match its manifest"
+    if os.path.exists(split_csv) and m.get("split_sha256") != sha256(split_csv):
+        return False, f"the manifest was written against a different {os.path.basename(split_csv)}"
+    return True, (f"checkpoint {m.get('checkpoint')} step {m.get('step')}, "
+                  f"{m.get('n_parameters', 0) / 1e6:.2f}M parameters")
+
+
 def embedding_rows(state_dict):
     """Vocabulary size baked into the checkpoint, so a wrong tokenizer is caught."""
     for k, v in state_dict.items():
         if v.ndim == 2 and ("embed" in k.lower() or "word_emb" in k.lower()):
             return v.shape[0]
     return None
+
+
+class CharacterTokenizer:
+    """The HyenaDNA / Caduceus character vocabulary, recovered from a checkpoint.
+
+    `checkpoints_caduceus/best_val.pt` has a 16-row embedding and stores
+    `complement_map = [0,1,2,3,4,5,6,10,9,8,7,11,12,13,14,15]`. That map is
+    self-consistent under exactly this layout: A=7 maps to T=10, C=8 maps to
+    G=9, N=6 maps to itself, and every special and padding id maps to itself.
+
+    The map proves the pairing {A,T} and {C,G}; it cannot by itself distinguish
+    A=7,T=10 from A=10,T=7. This layout is the one the Caduceus and HyenaDNA
+    code uses, and `--expect caduceus=0.9624` checks it empirically: a swapped
+    assignment would not reproduce the published score.
+    """
+    vocab = {"[BOS]": 0, "[UNK]": 1, "[SEP]": 2, "[PAD]": 3, "[CLS]": 4,
+             "[MASK]": 5, "N": 6, "A": 7, "C": 8, "G": 9, "T": 10}
+    vocab_size = 16
+    complement_map = [0, 1, 2, 3, 4, 5, 6, 10, 9, 8, 7, 11, 12, 13, 14, 15]
+
+    def encode(self, seq):
+        unk = self.vocab["[UNK]"]
+        return [self.vocab.get(c, unk) for c in seq.upper()]
+
+    def __call__(self, seq):
+        return self.encode(seq)
+
+    @classmethod
+    def verify(cls, state_dict):
+        """Check the stored complement map against this layout. Returns a note."""
+        for key, value in state_dict.items():
+            if "complement_map" not in key:
+                continue
+            stored = [int(v) for v in value.tolist()]
+            if stored != cls.complement_map:
+                raise RuntimeError(
+                    f"{key} is {stored}, but this tokenizer implies "
+                    f"{cls.complement_map}. The checkpoint used a different "
+                    "vocabulary; pass --script_caduceus with the trainer that "
+                    "produced it.")
+            return f"complement_map matches the character vocabulary ({stored})"
+        return "no complement map in the checkpoint to check against"
 
 
 def check_vocab(name, state_dict, tokenizer_vocab):
@@ -203,6 +309,15 @@ def build_caduceus(args, root, ckpt, test_csv, _):
     a = ckpt_args(ckpt)
     CaduceusConfig, Caduceus = mod._load_caduceus(args.caduceus_dir)
     tok = mod.DNATokenizer()
+    rows = embedding_rows(ckpt["model"])
+    if args.caduceus_tokenizer == "character" or (
+            args.caduceus_tokenizer == "auto" and rows == CharacterTokenizer.vocab_size
+            and getattr(tok, "vocab_size", None) != rows):
+        print(f"         checkpoint embedding has {rows} rows, the script's tokenizer "
+              f"has {getattr(tok, 'vocab_size', None)};")
+        print(f"         {CharacterTokenizer.verify(ckpt['model'])}")
+        print("         using the recovered character vocabulary")
+        tok = CharacterTokenizer()
     model = mod.CaduceusClassifier(
         CaduceusConfig=CaduceusConfig, Caduceus=Caduceus,
         vocab_size=getattr(tok, "vocab_size", 7),
@@ -240,15 +355,19 @@ BUILDERS = {
 # ─────────────────────────────────────────────────────────────────────────────
 #  stage 1 — score
 # ─────────────────────────────────────────────────────────────────────────────
-def score_model(name, args, root, ckpt_root, probs_dir, labels):
-    out_npy = os.path.join(probs_dir, f"{name}_test_probs.npy")
+def probs_name(name, split):
+    """Keeps the historical name for the test split."""
+    return f"{name}_test_probs.npy" if split == "test" else f"{name}_{split}_probs.npy"
+
+
+def score_model(name, args, root, ckpt_root, probs_dir, labels, split_csv):
+    out_npy = os.path.join(probs_dir, probs_name(name, args.split))
     folder = os.path.join(ckpt_root, MODELS[name][1])
     ckpt_path = find_ckpt(folder, args.__dict__[f"ckpt_{name}"])
     if ckpt_path is None or not os.path.exists(ckpt_path):
         print(f"  [{name}] SKIP: no checkpoint in {folder}")
         return None
 
-    test_csv = os.path.join(root, "dataset", "splits", "test.csv")
     print(f"\n  [{name}] {os.path.basename(ckpt_path)}")
     try:
         import torch
@@ -256,11 +375,14 @@ def score_model(name, args, root, ckpt_root, probs_dir, labels):
 
         device = args.device or ("cuda" if torch.cuda.is_available() else "cpu")
         ckpt = torch.load(ckpt_path, map_location="cpu", weights_only=False)
-        check_step(ckpt_path, ckpt)
+        step_note = check_step(ckpt_path, ckpt, args.allow_step_mismatch)
+        if step_note:
+            print(f"         WARNING: {step_note}")
         print(f"         trained to step {ckpt.get('step')}")
-        model, dataset, vocab = BUILDERS[name](args, root, ckpt, test_csv, name)
+        script_path = args.__dict__.get(f"script_{name}") or os.path.join(root, MODELS[name][0])
+        model, dataset, vocab = BUILDERS[name](args, root, ckpt, split_csv, name)
         if not np.array_equal(dataset.labels, labels):
-            raise ValueError("dataset labels disagree with test_region_flags.csv")
+            raise ValueError("dataset labels disagree with the annotation table")
         check_vocab(name, ckpt["model"], vocab)
         model.load_state_dict(ckpt["model"])          # strict: catches any mismatch
         n_par = sum(p.numel() for p in model.parameters())
@@ -276,16 +398,45 @@ def score_model(name, args, root, ckpt_root, probs_dir, labels):
                 probs.append(torch.softmax(logits.float(), dim=-1)[:, 1].cpu().numpy())
         probs = np.concatenate(probs)
         check_probs(probs, labels)
+        stored = ckpt.get("args", ckpt.get("config", {}))
+        entry = {
+            "model": name,
+            "split": args.split,
+            "checkpoint": os.path.basename(ckpt_path),
+            "checkpoint_sha256": sha256(ckpt_path),
+            "step": ckpt.get("step"),
+            "step_note": step_note,
+            "stored_args": {k: v for k, v in
+                            (vars(stored) if hasattr(stored, "__dict__")
+                             else dict(stored or {})).items()
+                            if isinstance(v, (int, float, str, bool, type(None)))},
+            "training_script": os.path.relpath(script_path, root).replace("\\", "/"),
+            "training_script_sha256": sha256(script_path) if os.path.exists(script_path) else None,
+            "tokenizer_vocab_size": vocab,
+            "checkpoint_embedding_rows": embedding_rows(ckpt["model"]),
+            "n_parameters": int(n_par),
+            "device": str(device),
+            "torch_version": torch.__version__,
+            "split_csv": os.path.relpath(split_csv, root).replace("\\", "/"),
+            "split_sha256": sha256(split_csv),
+            "n_rows": int(len(probs)),
+            "n_positives": int(labels.sum()),
+            "probs_sha256": digest_array(probs),
+            "written_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        }
     except Exception as exc:                           # noqa: BLE001 - report and continue
         print(f"         FAILED: {type(exc).__name__}: {exc}")
         return None
 
     if os.path.exists(out_npy) and not args.overwrite:
-        print(f"         using fresh scores in memory, preserving {out_npy} (use --overwrite to replace)")
+        print(f"         using fresh scores in memory, preserving {out_npy} "
+              f"(use --overwrite to replace)")
         return probs
     os.makedirs(probs_dir, exist_ok=True)
     np.save(out_npy, probs)
+    write_manifest(out_npy, entry)
     print(f"         saved {out_npy}")
+    print(f"         saved {manifest_path(out_npy)}")
     return probs
 
 
@@ -412,23 +563,74 @@ def analyse(flags, probs, out_path):
 
 
 # ─────────────────────────────────────────────────────────────────────────────
+def default_flags(root, split, given):
+    """test keeps the committed flags file; other splits use the annotation table."""
+    if given != FLAGS_CSV:
+        return given
+    if split == "test":
+        return FLAGS_CSV
+    return os.path.join(root, "diagnostics", "annotation", f"{split}_annotation.csv")
+
+
+def check_expectations(spec, probs, y):
+    """--expect hyena=0.9683,mamba=0.9479 - catches a wrong tokenizer or row order."""
+    problems = []
+    print("\n  checking scores against the published values")
+    for item in spec.split(","):
+        item = item.strip()
+        if not item:
+            continue
+        name, _, want = item.partition("=")
+        name = name.strip()
+        try:
+            want = float(want)
+        except ValueError:
+            problems.append(f"{item}: not a number")
+            continue
+        if name not in probs:
+            print(f"    {name:<16} not scored in this run")
+            continue
+        got = auc(y, probs[name])
+        delta = got - want
+        ok = abs(delta) <= 0.002
+        print(f"    {name:<16} published {want:.4f}   this run {got:.4f}   "
+              f"difference {delta:+.4f}   {'OK' if ok else 'MISMATCH'}")
+        if not ok:
+            problems.append(f"{name}: {got:.4f} vs {want:.4f}")
+    if problems:
+        print("\n  A mismatch means the rebuilt model is not the one that produced the\n"
+              "  published number. The usual causes are a different tokenizer, a\n"
+              "  different readout setting, or a different row order. Do not use these\n"
+              "  arrays for subgroup analysis until it is resolved:")
+        for item in problems:
+            print(f"    - {item}")
+    return problems
+
+
 def main():
     args = parse_args()
     root = os.path.abspath(args.root)
     ckpt_root = os.path.abspath(args.ckpt_dir or root)
     probs_dir = args.probs_dir or os.path.join(root, "reports")
-    out_path = args.out or os.path.join(root, "reports", "region_shortcut_results.json")
+    suffix = "" if args.split == "test" else f"_{args.split}"
+    out_path = args.out or os.path.join(root, "reports",
+                                        f"region_shortcut_results{suffix}.json")
+    flags_path = default_flags(root, args.split, args.flags)
 
-    if not os.path.exists(args.flags):
-        raise SystemExit(f"missing {args.flags}\nGenerate it first:\n"
-                         f"  python {os.path.join(HERE, 'make_region_flags.py')} --root {root}")
-    flags = read_flags(args.flags)
-    test_csv = os.path.join(root, "dataset", "splits", "test.csv")
-    if args.score or os.path.exists(test_csv):
-        check_split(test_csv, flags)
+    if not os.path.exists(flags_path):
+        hint = (f"  python {os.path.join(HERE, 'make_region_flags.py')} --root {root}"
+                if args.split == "test" else
+                f"  python {os.path.join(root, 'diagnostics', 'annotation', 'annotate_windows.py')}"
+                f" --split {args.split}")
+        raise SystemExit(f"missing {flags_path}\nGenerate it first:\n{hint}")
+    flags = read_flags(flags_path)
+    split_csv = os.path.join(root, "dataset", "splits", f"{args.split}.csv")
+    if args.score or os.path.exists(split_csv):
+        check_split(split_csv, flags)
     labels = flags["label"]
-    print(f"test windows: {len(labels):,}  "
+    print(f"split: {args.split}   rows: {len(labels):,}  "
           f"({int(labels.sum()):,} cancer / {int((1 - labels).sum()):,} normal)")
+    print(f"annotation table: {os.path.relpath(flags_path, root)}")
 
     names = list(MODELS) if args.models == "all" else [m.strip() for m in args.models.split(",")]
     bad = [m for m in names if m not in MODELS]
@@ -439,23 +641,34 @@ def main():
     if args.score:
         print("\nSCORING MODELS")
         for name in names:
-            arr = score_model(name, args, root, ckpt_root, probs_dir, labels)
+            arr = score_model(name, args, root, ckpt_root, probs_dir, labels, split_csv)
             if arr is not None:
                 probs[name] = arr
     else:
-        print("WARNING: --no-score uses saved arrays without verifying their checkpoint or exact row order.")
+        print("\nREADING SAVED ARRAYS (--no-score)")
         for name in names:
-            p = os.path.join(probs_dir, f"{name}_test_probs.npy")
-            if not os.path.exists(p):
+            path = os.path.join(probs_dir, probs_name(name, args.split))
+            if not os.path.exists(path):
                 continue
             try:
-                arr = np.load(p, allow_pickle=False)
+                arr = np.load(path, allow_pickle=False)
                 check_probs(arr, labels)
             except (OSError, EOFError, ValueError) as exc:
-                print(f"  ignoring {p}: {exc}")
+                print(f"  {name:<16} ignoring {path}: {exc}")
                 continue
+            ok, message = verify_manifest(path, arr, split_csv)
+            print(f"  {name:<16} {'verified' if ok else 'UNVERIFIED'}: {message}")
+            if not ok:
+                print("                   row order and checkpoint are not established "
+                      "for this array; treat its subgroup numbers as provisional")
             probs[name] = arr
-    analyse(flags, probs, out_path)
+
+    results = analyse(flags, probs, out_path)
+    if args.expect and probs:
+        problems = check_expectations(args.expect, probs, labels)
+        results["expectation_problems"] = problems
+        with open(out_path, "w") as fh:
+            json.dump(results, fh, indent=2)
     if args.score and not probs:
         raise SystemExit("No model was scored successfully. Check the errors above.")
 

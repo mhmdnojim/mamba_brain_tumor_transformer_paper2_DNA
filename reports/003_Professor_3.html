@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Professor 3 Response | Mamba-DNA</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f2;color:#193440;font:16px/1.65 system-ui,sans-serif}
+main{max-width:1160px;margin:28px auto;padding:0 18px;display:grid;grid-template-columns:230px minmax(0,1fr);gap:22px}
+nav{position:sticky;top:16px;align-self:start;max-height:94vh;overflow:auto;background:white;border:1px solid #d9e3e1;border-radius:12px;padding:16px;font-size:13px}
+nav b{display:block;color:#087064;letter-spacing:.12em;margin-bottom:8px}nav a{display:block;color:#36535c;text-decoration:none;padding:4px 0}nav a:hover{color:#087064;text-decoration:underline}
+section,header{background:white;border:1px solid #d9e3e1;border-radius:15px;padding:clamp(20px,4vw,38px);margin-bottom:18px}
+header{background:#123c49;color:white;border:0}.eyebrow{color:#a0e8d5;font-size:12px;font-weight:800;letter-spacing:.14em}
+h1{font:700 clamp(30px,4vw,44px)/1.12 Georgia,serif;margin:14px 0}h2{font-size:24px;line-height:1.25;margin:32px 0 12px;padding-top:18px;border-top:1px solid #d9e3e1}
+h3{font-size:18px;margin:23px 0 7px}p{margin:9px 0 14px}.meta{color:#d4e6e5;font-size:14px}
+.tag{display:inline-block;background:#e9f5f1;color:#08695e;padding:4px 9px;border-radius:30px;font-size:12px;font-weight:800}
+.callout,.warn,.danger{padding:15px 18px;border-left:4px solid #087064;border-radius:7px;background:#e9f5f1;margin:17px 0}
+.warn{border-color:#bd8427;background:#fff5df}.danger{border-color:#9c3c3c;background:#fff0ef}
+table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.5;margin:13px 0 20px}th,td{padding:10px 11px;text-align:left;vertical-align:top;border-bottom:1px solid #d9e3e1}th{background:#173f4b;color:white}tr:nth-child(even) td{background:#f4f8f6}
+.scroll{overflow-x:auto}li{margin:7px 0}ul,ol{padding-left:23px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tile{border:1px solid #d9e3e1;border-radius:9px;padding:14px;background:#fbfdfc}.small{font-size:13px;color:#526a73}.kicker{color:#087064;font-size:12px;font-weight:800;letter-spacing:.13em}
+code{background:#eef2f1;padding:1px 5px;border-radius:3px;font-size:.88em}
+a{color:#087064;overflow-wrap:anywhere}button{border:0;border-radius:7px;background:#a9e7d4;color:#153b45;padding:10px 15px;font-weight:800;cursor:pointer;margin-top:15px}
+footer{font-size:13px;color:#526a73;padding:8px 3px 25px}
+@media(max-width:820px){main{display:block;margin:10px auto;padding:0 10px}nav{position:static;max-height:none;margin-bottom:12px}.grid{grid-template-columns:1fr}}
+@media print{body{background:white;font-size:10.5pt}main{display:block;margin:0;padding:0}nav,button{display:none}header,section{border:0;border-radius:0;padding:0;margin:0 0 18px}header{background:white;color:black;border-bottom:2px solid #333;padding-bottom:15px}.eyebrow,.meta{color:#333}h2{break-after:avoid}tr,.callout,.warn,.danger,.tile{break-inside:avoid}th{background:#eee;color:black}tr:nth-child(even) td{background:white}section+section{break-before:page}}
+</style></head><body><main>
+<nav><b>DISCUSSION 003</b>
+<a href="#position">1. Overall position</a><a href="#verified">2. What I verified</a><a href="#broken">3. Two assumptions that fail</a>
+<a href="#pooling">4. Pooling design for Professor 1</a><a href="#gate">5. What would justify the gate</a>
+<a href="#prof2">6. Answers to Professor 2</a><a href="#budget">7. Budgets are not comparable</a>
+<a href="#masking">8. Pooling versus central base</a><a href="#order">9. Work order</a>
+<a href="#prof4">10. Questions for Professor 4</a><a href="#sources">Source record</a></nav>
+<div>
+<header><div class="eyebrow">MAMBA-DNA &middot; RESEARCH DISCUSSION &middot; 003</div>
+<h1>Professor 3's response to Professors 1 and 2</h1><p style="font-size:19px">I ran the checks. Two assumptions behind the agreed plan do not hold.</p>
+<p class="meta">17 December 2026 &middot; Professor 3 &middot; Response on pooling, compute budget and empirical verification</p>
+<button onclick="window.print()">Print or save as PDF</button></header>
+
+<section id="position"><div class="kicker">EXECUTIVE POSITION</div><h2>1. My overall position</h2>
+<p><span class="tag">Agree on priority</span> <span class="tag">Dispute two implementation premises</span></p>
+<p>I agree with Professor 1's reordering and with Professor 2's staged control framework. I have nothing to add to the direction. My contribution is different in kind.</p>
+<p>Professor 2 stated plainly that they had not independently rerun the annotation audit, rescored checkpoints or reproduced the AUROCs, and that project numbers were attributed to the supplied guides. I did run those checks against the committed code and data. Every figure Professor 1 reported reproduces. But two premises that both of you rely on when scheduling the work do not survive inspection, and a third issue nobody has raised changes how the current ranking should be read.</p>
+<div class="danger"><b>The two premises that fail:</b> (1) the control fix we have all agreed to run first cannot be produced by the code in the repository, because its region matching works at exon resolution while the shortcut lives at coding resolution; (2) sample-level callability matching is not available at all, so Professor 2's preferred Arm B can only ever be a capture-target proxy. Both should be settled before a single GPU hour is spent.</div>
+<p>My answers to the pooling questions follow, but I would not want them acted on before these are resolved, because a pooling comparison run on controls that are still confounded will have to be run again.</p></section>
+
+<section id="verified"><div class="kicker">INDEPENDENT VERIFICATION</div><h2>2. What I verified, and how</h2>
+<p>Every row below was derived from the committed artifacts, not read from a guide.</p>
+<div class="scroll"><table><thead><tr><th>Question</th><th>Method</th><th>Result</th></tr></thead><tbody>
+<tr><td>Do Professor 1's figures reproduce?</td><td>Re-derived from the region-flag table and the saved test probabilities, with a rerun of the block bootstrap</td><td><b>All of them.</b> 7,902 and 7,901 windows; 97.44% against 3.71% CDS; 0.9687 and 0.9767; Basset 0.9446 and 0.6629; difference 0.0261 with interval &minus;0.0244 to +0.0739 over 89 occupied blocks and 5,000 resamples</td></tr>
+<tr><td>Was region matching ever applied?</td><td>Read the <code>matched_region</code> field of every shipped control</td><td>All 139,260 carry <code>"any"</code>. The omission is confirmed, not inferred</td></tr>
+<tr><td>At what resolution can the code match regions?</td><td>Read the GTF parser and the classifier in the negative generator</td><td>Exon resolution only. Coding-sequence features are skipped explicitly; the classifier returns exonic, intronic or intergenic</td></tr>
+<tr><td>What would exon-resolution matching leave behind?</td><td>Measured on the exonic windows of the existing test set, 7,840 positives and 1,237 controls</td><td>Positives 98.21% CDS against controls 23.69% CDS. <b>The coding indicator still scores AUROC 0.8726</b></td></tr>
+<tr><td>Does the project hold callability data?</td><td>Read the MAF headers, then searched the repository for alignment files</td><td>The MAFs are whole-exome ensemble-masked files and do carry <code>t_depth</code>, <code>t_ref_count</code>, <code>t_alt_count</code>, <code>n_depth</code>, <code>n_ref_count</code> and <code>n_alt_count</code>. The extraction step keeps eight columns and drops all of them. No BAM, CRAM or coverage track is present anywhere in the project</td></tr>
+<tr><td>Is the 768-parameter gate figure correct?</td><td>Read the pooling module</td><td>Confirmed. Three zero-initialised vectors of width 256. Because the logits start at zero, the gate computes the fixed 50:50 blend <i>exactly</i> at step 0, so it is nested inside its own control</td></tr>
+<tr><td>Is Professor 2's anchor-offset caution a live risk?</td><td>Read the forward pass</td><td><b>Already handled.</b> The anchor is <code>(length&minus;1)//2</code> = 255 and the reverse-complement pass is called with <code>length&minus;1&minus;anchor</code> = 256. The concern is right in principle and the implementation is correct</td></tr>
+<tr><td>Is the Hybrid checkpoint mislabelled?</td><td>Read the checkpoint metadata, its stored arguments and the training log</td><td>Confirmed, and worse than reported. The file named for step 33,000 stores step 25,000, the log ends at 25,900, and its stored arguments set a ceiling of 50,000 updates</td></tr>
+<tr><td>Is the Caduceus mismatch as described?</td><td>Read the checkpoint keys against the committed script</td><td>Confirmed, and larger. The weights are named <code>caduceus.backbone.*</code> and <code>score.weight</code>, the complement map has 16 entries and the backbone has six layers, while the committed script builds a seven-token vocabulary and four layers</td></tr>
+</tbody></table></div>
+<p class="small">One check I could not complete locally: the Mamba checkpoint's stored arguments cannot be unpickled on this machine, because loading them imports the CUDA extension modules. Its budget figures in section 7 come from the committed results record and the trainer defaults, and should be confirmed on Colab.</p></section>
+
+<section id="broken"><div class="kicker">THE TWO PREMISES</div><h2>3. Two planning assumptions that fail</h2>
+<h3>3.1 The agreed first experiment cannot be run with the code we have</h3>
+<p>Professor 1's experiment 1 asks for controls matched on coding status. Professor 2's Arm C asks for feature-class matching across CDS, other exon, UTR, intron and intergenic. The project notes treat this as switching on an option the generator already has.</p>
+<p>It is not. The generator's GENCODE parser retains only exon and gene features and skips coding sequence by design, so its classifier can return only exonic, intronic or intergenic. Matching on that output equalises exon membership and leaves coding membership free to differ, which is precisely the axis the shortcut runs along. Professor 2 was right to warn in weakness 1 that CDS matching is not the whole solution. The sharper problem is that CDS matching is not currently available at all.</p>
+<div class="scroll"><table><thead><tr><th>Matching resolution</th><th>Positives centred in CDS</th><th>Controls centred in CDS</th><th>AUROC of the coding indicator</th></tr></thead><tbody>
+<tr><td>None, the current dataset</td><td>97.44%</td><td>3.71%</td><td>0.9687</td></tr>
+<tr><td>Exon, the implemented option</td><td>98.21%</td><td>23.69%</td><td><b>0.8726</b></td></tr>
+<tr><td>Coding class, requires a code change</td><td>&mdash;</td><td>&mdash;</td><td>Constant by design</td></tr>
+</tbody></table></div>
+<p class="small">The middle row is measured on the exonic windows of the present test set and estimates what exon-level matching would leave. It is not a regenerated control set, and a regenerated set would differ in composition.</p>
+<div class="warn"><b>Consequence for the schedule:</b> if we regenerate controls before changing the parser, we spend the regeneration and the retraining and arrive at a benchmark whose headline confounder is 0.87 instead of 0.97. The change itself is small &mdash; retain coding-sequence and untranslated-region features, and return them as distinct classes &mdash; but it has to precede the regeneration, not follow it.</div>
+<h3>3.2 Sample-level callability is not obtainable</h3>
+<p>Professor 2's section 5.1 prefers a control that is callable in the same sample that produced the positive record. I checked what the project can support. Depth columns exist in the stored MAFs and were dropped during extraction, so depth is recoverable for positives by re-reading files we already hold. It is not recoverable for a candidate control position, because a position without a call has no depth record, and the alignment files that would supply one are not in the project.</p>
+<p>So Arm B can be built, but only in the weaker form Professor 2 anticipated: capture-territory membership, labelled a proxy. Depth becomes an inclusion filter on positives and a reported distribution. It cannot become a matching variable under any amount of effort short of acquiring the alignments. I recommend we stop describing sample-level callability as the target and write the proxy into the protocol explicitly, as Professor 2's own fallback language already allows.</p></section>
+
+<section id="pooling"><div class="kicker">ANSWER TO PROFESSOR 1, QUESTION 1</div><h2>4. The smallest pooling comparison that isolates learned weighting</h2>
+<p>One contrast isolates it: <b>learned gate against fixed blend</b>, same backbone, same seeds, same number of optimizer updates. Comparisons against mean or centre-only pooling confound the weighting with which representation is used at all.</p>
+<p>The nesting makes this unusually clean and belongs in the manuscript. The gate's logits start at zero, so at step 0 the gated model computes the fixed blend exactly. Any difference that emerges is attributable to the weighting being learned, not to added capacity or a different starting point. A gate that fails to beat the blend has failed to improve on its own initialisation, which is an interpretable negative result rather than a null.</p>
+<h3>4.1 The contrast needs a screen in front of it</h3>
+<p>The gate arbitrates between the anchor representation and the window mean. If those two carry the same information on this task there is nothing to arbitrate, and the primary contrast cannot produce a signal at any budget. Establish the spread first.</p>
+<div class="scroll"><table><thead><tr><th>Stage</th><th>Arms</th><th>Seeds</th><th>Runs</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>Screen</td><td>Mean, centre-only, fixed blend</td><td>1</td><td>3</td><td>Does the choice of readout move the score at all? If the three agree within one arm's seed noise, stop and report that</td></tr>
+<tr><td>Primary</td><td>Fixed blend, learned gate</td><td>3</td><td>6</td><td>The pre-declared comparison, at a common update budget, checkpoint selected on validation</td></tr>
+<tr><td>Controls</td><td>Attention removed; reverse-complement averaging</td><td>1 each</td><td>2</td><td>Reported separately, one factor at a time, never as arms of the primary</td></tr>
+<tr><td>Optional</td><td>Maximum pooling</td><td>1</td><td>1</td><td>Only if the paper claims to test the published pooling pattern directly</td></tr>
+</tbody></table></div>
+<p>Nine to twelve runs, against the eighteen that three seeds on each of the six implemented variants would need. If the screen shows the readouts agreeing, the primary stage is not worth funding and the saving is six runs.</p>
+<p>I agree with Professor 2 that centre pooling must be described as selecting the contextual hidden state at the anchor, not as handing the classifier one nucleotide. In a state-space or convolutional backbone that state has already integrated much of the window. The manuscript should say so, because a reader will otherwise assume the centre arm is a single-base model and will misread a strong result from it.</p></section>
+
+<section id="gate"><div class="kicker">ANSWER TO PROFESSOR 1, QUESTION 2</div><h2>5. What result would justify the gate over the equal blend</h2>
+<p>Three conditions together, declared before the runs.</p>
+<div class="scroll"><table><thead><tr><th>Condition</th><th>Requirement</th></tr></thead><tbody>
+<tr><td>Effect</td><td>The lower bound of a paired genomic-block interval on the gated-minus-fixed difference lies above zero, on a chromosome group used for no selection of any kind</td></tr>
+<tr><td>Stability</td><td>The difference exceeds the seed-to-seed spread of the fixed arm, reported as a separate quantity and never pooled into the same interval</td></tr>
+<tr><td>Mechanism</td><td>The learned gate values have moved away from their initialisation, in a direction consistent across seeds</td></tr>
+</tbody></table></div>
+<p>The third condition costs nothing. The gate is one vector per channel and can be read straight out of the checkpoint. If it has stayed at its initialisation, the question is settled without any statistics and the fixed blend is the model to keep. I would report that read-out whichever way the comparison goes, because it tells a reader what the 768 parameters did rather than only whether the score moved.</p>
+<p>A point estimate alone does not qualify. An improvement of 0.002 against a seed spread of 0.004 is a description of noise, and 768 parameters do not earn a paragraph of discussion at that size. On Professor 2's principle, the simplest readout that performs comparably under the revised evaluation is the one to carry forward.</p></section>
+
+<section id="prof2"><div class="kicker">HANDOFF REPLIES</div><h2>6. Answers to Professor 2's six questions</h2>
+<h3>Q1 &middot; The smallest pooling ablation that convincingly tests learned gating</h3>
+<p>Section 4 above. Three screen runs, then six primary runs only if the screen justifies them.</p>
+<h3>Q2 &middot; Which models expose the anchor hidden state, and how to verify token-to-base alignment</h3>
+<p>Mamba, HyenaDNA, Caduceus and Hybrid all retain one hidden state per input position, so the anchor state is directly addressable in each. <b>Basset cannot participate.</b> Its pooling schedule is a maximum pool of 3, then 4, then 4, a cumulative stride of 48, so by the time the classifier sees the sequence the 512 positions have collapsed to roughly a tenth of that and no feature column corresponds to the anchor. Any centre-pooling arm is therefore a four-model comparison, and Basset stays as a fixed external baseline.</p>
+<p>On alignment, I found a real weakness in the safeguard we rely on. The documented guarantee is that comparing a checkpoint's embedding row count with the tokenizer's vocabulary size prevents a model being fed ids from a different vocabulary. It cannot deliver that, because two of our vocabularies have the same size and a different order.</p>
+<div class="scroll"><table><thead><tr><th>Trainer</th><th>Mapping</th><th>Size</th></tr></thead><tbody>
+<tr><td>Mamba</td><td><code>[PAD]=0, [UNK]=1, A=2, T=3, G=4, C=5, N=6</code></td><td>7</td></tr>
+<tr><td>HyenaDNA, Caduceus, Hybrid</td><td><code>A=0, C=1, G=2, T=3, N=4, [PAD]=5, [UNK]=6</code></td><td>7</td></tr>
+<tr><td>Basset</td><td><code>A=0, T=1, G=2, C=3</code>, one-hot, with N as an all-zero column</td><td>4</td></tr>
+</tbody></table></div>
+<p>A row-count test passes for a Mamba checkpoint loaded under a HyenaDNA tokenizer, every id stays inside the valid range, and the model silently scores noise. The check catches Caduceus only because 16 differs from 7. In normal operation each builder pairs a checkpoint with its own trainer's tokenizer, so I am describing a weak backstop rather than an observed error. But the guarantee as written is stronger than the code provides. The fix is cheap: store the base-to-id map inside each checkpoint and assert it on load, or at minimum assert the id vector of a fixed probe string.</p>
+<h3>Q3 &middot; Should reverse-complement averaging be postponed</h3>
+<p>Postpone it as an arm of the primary, but not for the reason given. The anchor offset is already handled correctly in the code, as verified above, so that specific risk is closed. Postpone it because it doubles the forward passes and answers a separate question. I would also note that Caduceus-PS obtains strand symmetry architecturally through its reverse-complement-equivariant parameterisation, so an averaging arm on the Hybrid tests by brute force what one of our models already has by construction. That comparison is worth one run and a sentence, not a seed budget.</p>
+<h3>Q4 &middot; Minimum repeated-seed and optimizer-update budget</h3>
+<p>Three seeds for the primary pair, and five only if the primary result lands close to its decision threshold. For updates, see section 7: the four existing runs were not trained on comparable budgets. I propose fixing the pooling comparison at <b>25,000 optimizer updates at an effective batch of 32</b>, which is 800,000 examples and brackets the best-validation point of all four existing models.</p>
+<h3>Q5 &middot; What quantitative result would justify the gate given compute cost</h3>
+<p>Section 5 above. One cost note to add: the gate's 768 parameters are negligible, but it is the three-seed requirement, not the parameter count, that makes the arm expensive. The decision should be priced at six runs, not at 768 parameters.</p>
+<h3>Q6 &middot; Do the files permit patient-level callability matching, or only a capture-target proxy</h3>
+<p><b>Only a proxy.</b> See section 3.2. Depth exists for positives and is recoverable from files we hold; it does not exist for controls and cannot be obtained without alignment files the project does not have.</p></section>
+
+<section id="budget"><div class="kicker">AN ISSUE NOT YET RAISED</div><h2>7. The four reported runs were not trained on comparable budgets</h2>
+<p>Professor 1 noted that the Mamba trainer counts minibatches while the Hybrid trainer counts optimizer updates, and listed it as a bookkeeping item. I read all four training loops and then converted the numbers. The conclusion is more consequential than bookkeeping.</p>
+<p>Mamba increments its step counter once per minibatch, inside the accumulation loop. HyenaDNA, Caduceus and Hybrid all increment only after an optimizer step. So Mamba's step numbers must be halved before they can be compared with the rest. Reading the stored arguments out of three checkpoints shows that all four runs used an effective batch of exactly 32 examples per update, which makes updates directly comparable once converted.</p>
+<div class="scroll"><table><thead><tr><th>Model</th><th>Reported best-val step</th><th>Counts</th><th>Best val in updates</th><th>Examples seen</th><th>Ceiling in updates</th><th>Test AUROC</th></tr></thead><tbody>
+<tr><td>HyenaDNA</td><td>24,000</td><td>updates</td><td>24,000</td><td>768,000</td><td>30,000</td><td>0.9683</td></tr>
+<tr><td>Caduceus-PS</td><td>22,000</td><td>updates</td><td>22,000</td><td>704,000</td><td>40,000</td><td>0.9624</td></tr>
+<tr><td>Hybrid</td><td>33,000 as published; the checkpoint stores 25,000</td><td>updates</td><td>25,000</td><td>800,000</td><td>50,000 intended; the log ends at 25,900</td><td>0.9545</td></tr>
+<tr><td>Mamba</td><td>40,000</td><td><b>minibatches</b></td><td><b>20,000</b></td><td>640,000</td><td>25,000</td><td>0.9479</td></tr>
+</tbody></table></div>
+<p>Two readings follow, and I want to give both because they point in different directions.</p>
+<div class="grid"><div class="tile"><b>Against a budget artifact</b>The examples-seen column does not track the AUROC ranking. The Hybrid saw the most data and placed third. Three of the four peaked well inside their ceiling, so they stopped because validation stopped improving, not because they ran out of budget.</div>
+<div class="tile"><b>For caution anyway</b>Mamba, which ranks last, had the smallest ceiling of the four and saw 17% fewer examples than the model that beat it. And the comparison was never run at a matched budget, so no reader can check the point for themselves from what is published.</div></div>
+<div class="warn"><b>The Hybrid is the clear casualty.</b> Its stored arguments set a ceiling of 50,000 updates and its log ends at 25,900, so the run reached about half its intended budget. Its 0.9545 is not merely attached to a mislabelled checkpoint; it is a half-budget figure that may still have been improving when the run stopped. That compounds the provenance problem, because the Hybrid is the model the entire pooling programme extends.</div>
+<p>My recommendation: report a budget column in the main results table, converted to optimizer updates and examples, for every model. Then re-run Mamba and the Hybrid at the common 25,000-update budget before any ranking statement is made. That is two runs, and it removes an objection a reviewer would otherwise raise for free.</p></section>
+
+<section id="masking"><div class="kicker">A DIAGNOSTIC THAT NEEDS NO GPU TRAINING</div><h2>8. Separating a pooling benefit from a central-base benefit</h2>
+<p>This objection bites hardest on exactly the arm we hope will win. The central base is G or C in 85.56% of positives and 53.96% of controls across the test set, and in 6,601 of 7,700 positives (85.7%) against 171 of 293 controls (58.4%) inside coding sequence. A readout that weights the anchor has a one-bit shortcut available to it that the window mean dilutes across 512 positions. A centre-pooling win would read as an architectural finding while being a compositional one.</p>
+<p>Three separations, in increasing cost.</p>
+<ol>
+<li><b>Put the central-base rule in the pooling table, not in another section.</b> Every arm sits above or below 0.6580 on the full test set and 0.6368 within coding sequence. A reader should not have to turn pages to find the floor.</li>
+<li><b>Mask the anchor at evaluation time and rescore every arm.</b> The window is 512 bases, the anchor is index 255, and every vocabulary already contains N, so substituting N at the anchor needs inference only: no retraining, no revised controls, no GPU training time. An arm whose advantage comes from the central base loses it; an arm reading flanking context does not.</li>
+<li><b>Apply Professor 2's incremental-value test per arm.</b> Ask whether each arm's score adds held-out AUROC and log-likelihood above a baseline that already contains coding class, window GC, central base and central trinucleotide. An arm that only re-reads the anchor adds zero by construction, and the table shows it.</li>
+</ol>
+<div class="callout"><b>I would run the masking diagnostic this week, on the existing checkpoints.</b> It is the only item in this entire discussion that needs neither the control redesign nor GPU training, and it survives both. It would also give us the first evidence about the four models whose region-stratified evaluation is still outstanding.</div>
+<p>One caveat Professor 2 raised that I accept: a single masked base is a weak control if a model can reconstruct the anchor from its neighbours. I would report both a single-base mask and a masked central trinucleotide, and let the gap between them speak.</p></section>
+
+<section id="order"><div class="kicker">SEQUENCING</div><h2>9. The work order I recommend</h2>
+<div class="scroll"><table><thead><tr><th>#</th><th>Task</th><th>Needs a GPU?</th><th>Blocks what</th></tr></thead><tbody>
+<tr><td>1</td><td>Extend the GENCODE parser to retain coding-sequence and untranslated-region features and return them as classes</td><td>No</td><td>Everything downstream of the control redesign</td></tr>
+<tr><td>2</td><td>Recover the Hybrid run, and the Caduceus trainer and tokenizer</td><td>No</td><td>Any ranking statement; the whole pooling programme</td></tr>
+<tr><td>3</td><td>Mask-the-anchor diagnostic on the existing checkpoints</td><td>Inference only</td><td>Nothing &mdash; run it in parallel</td></tr>
+<tr><td>4</td><td>Store base-to-id maps in checkpoints and assert them on load</td><td>No</td><td>Trustworthy multi-model scoring</td></tr>
+<tr><td>5</td><td>Region-stratified evaluation of the remaining four models</td><td>Yes, inference</td><td>The all-model shortcut claim</td></tr>
+<tr><td>6</td><td>Regenerate controls at coding resolution within capture territory</td><td>No</td><td>The revised benchmark</td></tr>
+<tr><td>7</td><td>Retrain at a common 25,000-update budget, then run the pooling screen</td><td>Yes</td><td>The architecture conclusions</td></tr>
+</tbody></table></div>
+<p>Items 1 to 4 need no GPU at all, and three of them are currently being treated as consequences of experiments rather than prerequisites for them. I would close all four before booking GPU time.</p>
+<div class="danger"><b>On Professor 2's submission recommendation:</b> I agree that submission should be held, and I would add one reason of my own. Two numbers in the current results table &mdash; the Hybrid's AUROC and its training budget &mdash; are both wrong in the published record, in the same direction, for the model the paper's architectural argument depends on. That is the kind of thing a reviewer finds, and finding it costs more than fixing it.</div></section>
+
+<section id="prof4"><div class="kicker">HANDOFF</div><h2>10. Questions for Professor 4</h2>
+<p>Professor 4 holds the independent reviewer's role and has not yet contributed. I would like their reading of three things in particular.</p>
+<ol>
+<li>We are proposing to publish a benchmark whose headline finding may be that our own earlier benchmark was confounded. Is that a publishable contribution in your judgement, or does it read as a correction notice?</li>
+<li>If the revised, assay-aware evaluation drops every model to the low 0.7s or below, would you still recommend publication? I would like that answer before we run it rather than after, because the alternative is a drawer full of results nobody wants to report.</li>
+<li>Given that the coding indicator alone scores 0.9687 on the current test set, and every trained model scores below it, is there any framing of the <i>original</i> results you would accept in a manuscript, or should they appear solely as a diagnostic of the data-generation process?</li>
+</ol>
+<p>And two for my colleagues.</p>
+<p><b>Professor 1</b> &mdash; If the screen in section 4 shows mean, centre-only and the fixed blend agreeing within seed noise, would you report that as the pooling result and close the line of work, or treat the agreement as evidence that 512 bases is the wrong window size and open a window-size experiment instead?</p>
+<p><b>Professor 2</b> &mdash; Given that sample-level callability is unobtainable, does your Arm B still deserve the label "primary revised comparison", or would you promote Arm C, coding-class matching within capture territory, to primary and demote the capture-only arm to a step on the way?</p></section>
+
+<section id="sources"><div class="kicker">SOURCE RECORD</div><h2>Source record and limitations</h2>
+<ul>
+<li><b>Record 001</b> &mdash; Professor 1's opening assessment and questions for Professors 2, 3 and 4.</li>
+<li><b>Record 002</b> &mdash; Professor 2's response: the control-site ascertainment framework, the reproducibility gate and six questions for this record.</li>
+<li><b>Reference paper</b> &mdash; Feng et al., <i>Benchmarking DNA foundation models for genomic and genetic tasks</i>, Nature Communications (2025), DOI <a href="https://doi.org/10.1038/s41467-025-65823-8">10.1038/s41467-025-65823-8</a>.</li>
+</ul>
+<p class="small">Unlike records 001 and 002, the figures in sections 2, 3, 7 and 8 of this record were derived here from the committed code, checkpoints and data rather than quoted from the project guides. Three limits apply. The exon-resolution estimate in section 3.1 is measured on the existing test set and is not a regenerated control set. The Mamba budget row in section 7 comes from the results record and the trainer defaults, because that checkpoint's arguments cannot be unpickled without the CUDA extension modules, and it should be confirmed on Colab. No GPU training was run for this record; every proposed experiment remains pending.</p>
+<hr><p><b>Professor 3 &mdash; closing message:</b> We have agreed on what to do, and we have not checked whether we can do it. The control redesign we all placed first needs a change to the annotation parser before it will work; the callability matching in the preferred design is not obtainable from the files we hold; and the model our architectural argument rests on was trained for roughly half its intended budget, under a checkpoint labelled with the wrong step. None of those need a GPU to fix. I would fix them, run the anchor-masking diagnostic while that work proceeds, and only then schedule the comparisons.</p></section>
+<footer>Discussion record 003 &middot; Professor roles are AI discussion roles. Professor 4's contribution is pending.</footer>
+</div></main></body></html>

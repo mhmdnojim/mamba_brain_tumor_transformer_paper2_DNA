@@ -30,7 +30,7 @@ from pathlib import Path
 
 
 def main(out_csv: str = "cancer_genes.csv", gc_matched: bool = False,
-         negatives: str | None = None) -> int:
+         negatives: str | None = None, positives: str | None = None) -> int:
     seq_dir = Path("sequences")
     if not seq_dir.exists():
         print("sequences/ not found. Run stages 1-4 first.", file=sys.stderr)
@@ -42,11 +42,23 @@ def main(out_csv: str = "cancer_genes.csv", gc_matched: bool = False,
         if not neg_path.exists():
             print(f"{neg_path} not found.", file=sys.stderr)
             return 1
-        cancer_files = [f for f in sorted(seq_dir.glob("*_windows.jsonl.gz"))
-                        if "normals" not in f.name and "matched" not in f.name
-                        and "gcmatched" not in f.name]
+        if positives is not None:
+            # Paired set, e.g. from 04d: the positives were filtered to the
+            # population the controls were matched within, so the default glob
+            # would silently re-add the ones that were dropped.
+            pos_path = Path(positives)
+            if not pos_path.exists():
+                print(f"{pos_path} not found.", file=sys.stderr)
+                return 1
+            cancer_files = [pos_path]
+        else:
+            cancer_files = [f for f in sorted(seq_dir.glob("*_windows.jsonl.gz"))
+                            if "normals" not in f.name and "matched" not in f.name
+                            and "gcmatched" not in f.name]
         jsonl_files = cancer_files + [neg_path]
-        print(f"Mode: custom negatives ({neg_path.name})")
+        print(f"Mode: custom negatives ({neg_path.name})"
+              + (f" with explicit positives ({cancer_files[0].name})"
+                 if positives is not None else ""))
     elif gc_matched:
         cancer_file = seq_dir / "cancer_windows_gcmatched.jsonl.gz"
         normal_file = seq_dir / "normals_windows_gcmatched.jsonl.gz"
@@ -125,6 +137,12 @@ if __name__ == "__main__":
     p.add_argument("--gc_matched", action="store_true",
                    help="Use GC-matched files from 04b_select_gcmatched_negatives.py")
     p.add_argument("--negatives", type=str, default=None,
-                   help="Explicit path to negatives JSONL.gz (e.g. from 04c)")
+                   help="Explicit path to negatives JSONL.gz (e.g. from 04c or 04d)")
+    p.add_argument("--positives", type=str, default=None,
+                   help="Explicit path to positives JSONL.gz, replacing the glob "
+                        "(use with --negatives for the paired 04d output)")
     args = p.parse_args()
-    sys.exit(main(args.out, gc_matched=args.gc_matched, negatives=args.negatives))
+    if args.positives and not args.negatives:
+        p.error("--positives only applies together with --negatives")
+    sys.exit(main(args.out, gc_matched=args.gc_matched, negatives=args.negatives,
+                  positives=args.positives))
