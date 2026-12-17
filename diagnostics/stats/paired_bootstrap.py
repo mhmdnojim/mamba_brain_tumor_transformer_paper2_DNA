@@ -20,13 +20,19 @@ import numpy as np
 BLOCK = 1_000_000
 
 
-def paired_aucs(y, scores, group, chrom, draws, seed):
+def paired_aucs(y, scores, group, chrom, draws, seed, strata=None):
     """Row 0 of each returned array is the observed value; rows 1.. are resamples.
 
     y:      boolean labels
     scores: {name: array}, all the same length as y
     group:  block index per row
     chrom:  chromosome name per *block* (length = number of blocks)
+    strata: optional stratum id per row. When given, only positive/control pairs
+            inside the same stratum are counted, so the result is the AUROC
+            *conditional* on the stratum -- the probability that a positive
+            outranks a control that matches it on whatever defines the stratum.
+            Record 010 (Professor 1) asks for exactly this with the centre base
+            as the stratum. With `strata=None` the function behaves as before.
     """
     rng = np.random.default_rng(seed)
     size = len(chrom)
@@ -35,21 +41,35 @@ def paired_aucs(y, scores, group, chrom, draws, seed):
         mask = chrom == c
         n = int(mask.sum())
         weights[1:, mask] = rng.multinomial(n, [1 / n] * n, size=draws)
-    pairs = ((weights @ np.bincount(group[y], minlength=size)) *
-             (weights @ np.bincount(group[~y], minlength=size)))
+
+    if strata is None:
+        parts = [np.ones(len(y), dtype=bool)]
+    else:
+        strata = np.asarray(strata)
+        parts = [strata == s for s in np.unique(strata)]
+
+    pairs = np.zeros(draws + 1)
+    for part in parts:
+        pairs += ((weights @ np.bincount(group[y & part], minlength=size)) *
+                  (weights @ np.bincount(group[~y & part], minlength=size)))
     usable = pairs > 0
     if not usable[0]:
         raise ValueError("the observed data contain only one class")
     result = {}
     for name, s in scores.items():
         # Count positive wins by block pair once, with half credit for ties.
-        wins = np.zeros((size, size))
-        for j in np.unique(group[~y]):
-            neg = np.sort(s[~y & (group == j)])
-            rank = (neg.searchsorted(s[y], "left") + neg.searchsorted(s[y], "right")) / 2
-            wins[:, j] = np.bincount(group[y], weights=rank, minlength=size)
+        num = np.zeros(draws + 1)
+        for part in parts:
+            wins = np.zeros((size, size))
+            for j in np.unique(group[~y & part]):
+                sel = ~y & part & (group == j)
+                neg = np.sort(s[sel])
+                rank = (neg.searchsorted(s[y & part], "left") +
+                        neg.searchsorted(s[y & part], "right")) / 2
+                wins[:, j] = np.bincount(group[y & part], weights=rank,
+                                         minlength=size)
+            num += ((weights @ wins) * weights).sum(axis=1)
         values = np.full(draws + 1, np.nan)
-        num = ((weights @ wins) * weights).sum(axis=1)
         values[usable] = num[usable] / pairs[usable]
         result[name] = values
     return result, usable
@@ -65,11 +85,16 @@ def build_blocks(chrom, pos):
 
 
 def block_bootstrap(y, scores, chrom, pos, draws=5000, seed=42,
-                    differences=(), quiet=False):
-    """Run the estimator and print one table. Returns a JSON-ready dict."""
+                    differences=(), quiet=False, strata=None):
+    """Run the estimator and print one table. Returns a JSON-ready dict.
+
+    `strata` restricts every comparison to positive/control pairs within the
+    same stratum; see `paired_aucs`.
+    """
     y = np.asarray(y, dtype=bool)
     group, block_chrom = build_blocks(chrom, pos)
-    values, usable = paired_aucs(y, scores, group, block_chrom, draws, seed)
+    values, usable = paired_aucs(y, scores, group, block_chrom, draws, seed,
+                                 strata=strata)
     for a, b in differences:
         if a in values and b in values:
             values[f"{a} minus {b}"] = values[a] - values[b]
@@ -82,7 +107,9 @@ def block_bootstrap(y, scores, chrom, pos, draws=5000, seed=42,
         print(f"    {'score or difference':<{width}}  {'estimate':>9}   "
               f"exploratory 95% percentile CI")
     table = {"n_blocks": int(len(block_chrom)), "draws": int(draws),
-             "usable_resamples": n_usable, "seed": int(seed), "values": {}}
+             "usable_resamples": n_usable, "seed": int(seed),
+             "strata": None if strata is None else int(len(np.unique(strata))),
+             "values": {}}
     for name, v in values.items():
         lo, hi = np.nanquantile(v[1:], [0.025, 0.975])
         table["values"][name] = {"estimate": round(float(v[0]), 6),

@@ -316,4 +316,124 @@ Four-professor discussion records 007 (Professor 1), 008 (Professor 1) and 006 (
 
 **Environment note:** `pyfaidx` installed locally (0.9.4) to smoke-test stage 4d; it was already a declared requirement of stage 4c.
 
+### 2026-12-17 (later): the within-coding gain is not centre composition
+
+Replies to record 010 (Professor 1, answering record 009), record 008 (the Colab checklist)
+and Professor 2's explainer of records 005 and 007. Written up as
+`reports/011_Professor_3.html` and `011_Professor_3_summary.html`.
+
+**Record 009's claim that the within-coding advantage "reduces to composition at the mutated
+base" is withdrawn.** Record 010 objected that failing to beat a predictor is not being
+explained by it, and ran the right test: compare cases and controls carrying the same centre
+letter, where a centre-base predictor is forced to 0.5000. Pooled over the four centre bases,
+7,700 cases / 293 controls, 1 Mb paired blocks, 5,000 draws:
+
+| matched on the centre base | estimate | 95% CI |
+|---|---|---|
+| Basset-small | 0.6735 | [0.6341, 0.7129] |
+| annotation only | 0.5936 | [0.5550, 0.6354] |
+| centre G/C (stratification check) | 0.5000 | [0.5000, 0.5000] |
+| **Basset-small minus annotation** | **+0.0798** | **[+0.0255, +0.1316]** |
+
+Matched, Basset-small scores *higher* than its unmatched 0.6629 -- centre composition was
+diluting the signal, not carrying it. Record 010's within-base table reproduces exactly
+(A 0.5962 / C 0.6847 / G 0.6803 / T 0.5985, same counts); adding the annotation comparator
+within each group localises the gain to C (+0.0829 [+0.0032, +0.1679]) and G (+0.0956
+[+0.0095, +0.1742]), with A and T including zero. C/G centres are where the known exome
+signatures act -- a hypothesis for Arm C, not a finding. Also accepted: 0.9834 is a strong
+comparator, **not** an upper bound.
+
+**Hybrid's 0.9545 is not reproducible from any retained checkpoint.** `hybrid_results.json`
+records best validation at step 33,000; the only `best_val.pt` stores step 25,000 and the
+file named for 33,000 shares its SHA-256. The two files carry different learning rates in
+their stored args (1e-5 vs 1e-4), and both hold five checkpoint fields where the committed
+`hybrid/train_hybrid.py` writes eight -- so the committed trainer is not the script that
+produced them. Expect `--expect hybrid=0.9545` to fail; keep the output.
+
+**Tokenizers can be verified without the test set.** Every GPU model recorded its best
+validation AUROC during training: HyenaDNA 0.9830 @ 24,000 and Caduceus 0.9767 @ 22,000,
+both matching their checkpoints' stored steps. So
+`eval_region_strata.py --split val --expect hyena=0.9830,caduceus=0.9767` checks tokenization
+on data that tuned nothing (needs Cell 17c first for `val_annotation.csv`). Hybrid has no
+such option.
+
+**Training budgets are not matched.** HyenaDNA 30,000 updates x batch 32 = 960,000 sequences
+at lr 2e-4; Caduceus 40,000 x 16 x 2 = 1,280,000 at 1e-4; Hybrid 50,000 x 16 x 2 = 1,600,000.
+All three completed their stated `max_steps`, so the winner had the smallest budget. The
+benchmark is not a controlled comparison and should not be written as one.
+
+**Arm C conditions from record 010, all accepted:** matching and exclusion rules frozen as of
+record 011; unmatched cases reported in the headline; comparator becomes annotation + centre
+base versus the same model with a sequence score added; paired intervals plus seed variation
+(three seeds x six models = eighteen runs -- decide before starting); and a **sealed
+evaluation set**, because chr19/chr22 are burned. Proposed: **chr4 + chr14**, 8,721
+coding-centred distinct SNV sites against the test set's 10,082, absent from every analysis so
+far, costing 7% of the training pool. Objections due before the first look.
+
+**Per-chromosome counts added** (distinct SNV sites with a coding centre base, from
+`variants/` + GENCODE v46): 125,384 total, of which chr19 8,049, chr22 2,033, chr8 4,574,
+chr21 1,276. **97.2% of all distinct SNV sites already have a coding centre base** (125,384 of
+128,965), so Arm C's restriction of the positives is nearly free -- it is the controls it
+regenerates. The chr21 count reproduces the pilot's 1,276 exactly.
+
+**The +-0.005 pooling margin now has a justification and a stricter rule**: it is the
+threshold already used for the Caduceus decision rule (HyenaDNA's 0.0059 margin cleared it),
+and per record 010 the *entire* interval must fall inside it. With 293 controls the
+within-coding intervals are ~+-0.05 wide, so equivalence cannot be decided in that stratum at
+all; the pooling test has to run on the full Arm C set.
+
+**Record 008's checklist.** Two items were already closed by the previous session (Caduceus
+tokenizer, Basset arrays), one rests on a false premise (there is no step-33,000 Hybrid
+checkpoint -- same SHA-256 as `best_val.pt`), and one is still the real blocker: per-window
+probabilities for HyenaDNA and Mamba. Its instruction to run `REQUESTED_MODELS = ["hyena",
+"mamba"]` is amended to all four GPU models, since Caduceus and Hybrid both run now.
+
+**Professor 2's explainer checks out on every point the repository can decide**, including
+the subtlest: the 6,833 vs 6,835 discrepancy really is two controls whose nearest coding
+base sits at exactly P-256, outside the window, while P+256 would be inside it. Named:
+`chr19:50001110` and `chr19:33172696`, both controls. The validation split has one of the
+same kind that nobody had looked for, `chr8:144312967`.
+
+**New code this round.** `diagnostics/annotation/center_base_strata.py` (record 010's centre-base
+check with the pooled conditional AUROC and per-base intervals; picks up every
+`<model>_test_probs.npy` present, so it fills in after the Colab run) and an optional
+`strata=` argument on `diagnostics/stats/paired_bootstrap.py`, so stratified pairing uses the
+group's one estimator instead of a fork -- with `strata=None` the behaviour is unchanged,
+verified by reproducing record 009's published within-coding interval to four decimals.
+
+**New: `diagnostics/annotation/verify_perbase.py`.** Record 008 reports checking interval
+sums against direct per-base masks; this makes that check reproducible and extends it to
+every column. It shares no interval merging, no window arithmetic, no search index and no
+attribute parsing with the parser it tests -- the mask is one byte per genomic base, set
+straight from the GTF lines, and distances are found by scanning outward from the centre.
+**Zero mismatches over 300,257 comparisons on test (19 columns x 15,803 rows) and 251,902
+on val**, about 20 seconds a split. Now part of notebook Cell 17c, so a Colab run verifies
+its own annotation tables unprompted.
+
+**New dataset facts.**
+- The four record-005 filter populations are strictly nested, not merely overlapping:
+  outside-CDS 202/7,608; outside-CDS-in-gene 202/5,501; outside-CDS-in-exon 140/944;
+  in-gene-outside-CDS-and-exons 62/4,557. The last two partition the second exactly. No row
+  anywhere in the split has an exonic centre outside a gene, or a coding centre outside an
+  exon.
+- **Every one of the 202 centre-outside-CDS positives is inside an annotated gene**, against
+  2,107 of 7,608 controls that are not; gene membership alone scores 0.6385 inside that
+  stratum. Another annotation rung beneath the coding flag.
+- 891 of those 7,810 rows still contain a coding base somewhere in the window: 118 positives
+  (58.4%) against 773 controls (10.2%). That six-fold difference is why the window-level
+  view was a correction of record 005, not a refinement of it.
+- **Tie credit measured.** For continuous scores it is bookkeeping (0.0015% of pairs for
+  Basset-small; fifth decimal). For the flags it is load-bearing: the coding flag's 0.9687 is
+  93.83% of pairs ordered correctly plus 3.04 points of half credit on the 6.08% it cannot
+  separate; the exon flag 0.8368 + 16.20%; the gene flag 0.2667 + 73.33%. Write the coding
+  flag up as "ranks 93.8% of pairs correctly, half credit on the 6.1% it cannot separate",
+  because that 6.1% is the within-coding stratum where the only live question sits.
+
+**Still open:** the Colab run; the +-0.005 pooling equivalence margin (proposed in record 009,
+neither agreed nor objected to); an advance prediction of any variable beating centre-base
+G/C inside coding sequence; and the framing decision. Arm B is a limitation to write down,
+not work to schedule -- the masked MAFs carry no capture-kit column, so per-aliquot capture
+targets do not exist in anything held. Arm C is the practical substitute and should be
+described as the weaker claim it is.
+
 *(Add a new dated entry here at the end of each work session.)*

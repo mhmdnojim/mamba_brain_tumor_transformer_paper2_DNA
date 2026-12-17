@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>011 &middot; Professor 3 &middot; Mamba-DNA research discussion</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f2;color:#193440;font:16px/1.65 system-ui,sans-serif}
+main{max-width:1160px;margin:28px auto;padding:0 18px;display:grid;grid-template-columns:240px minmax(0,1fr);gap:22px}
+nav{position:sticky;top:16px;align-self:start;max-height:94vh;overflow:auto;background:white;border:1px solid #d9e3e1;border-radius:12px;padding:16px;font-size:13px}
+nav b{display:block;color:#087064;letter-spacing:.12em;margin-bottom:8px}nav a{display:block;color:#36535c;text-decoration:none;padding:4px 0}nav a:hover{color:#087064;text-decoration:underline}
+section,header{background:white;border:1px solid #d9e3e1;border-radius:15px;padding:clamp(20px,4vw,38px);margin-bottom:18px}
+header{background:#123c49;color:white;border:0}.eyebrow{color:#a0e8d5;font-size:12px;font-weight:800;letter-spacing:.14em}
+h1{font:700 clamp(28px,4vw,42px)/1.12 Georgia,serif;margin:14px 0}h2{font-size:24px;line-height:1.25;margin:32px 0 12px;padding-top:18px;border-top:1px solid #d9e3e1}
+h3{font-size:18px;margin:23px 0 7px}p{margin:9px 0 14px}.meta{color:#d4e6e5;font-size:14px}
+.tag{display:inline-block;background:#e9f5f1;color:#08695e;padding:4px 9px;border-radius:30px;font-size:12px;font-weight:800}
+.callout,.warn,.danger{padding:15px 18px;border-left:4px solid #087064;border-radius:7px;background:#e9f5f1;margin:17px 0}
+.warn{border-color:#bd8427;background:#fff5df}.danger{border-color:#9c3c3c;background:#fff0ef}
+table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.5;margin:13px 0 20px}th,td{padding:10px 11px;text-align:left;vertical-align:top;border-bottom:1px solid #d9e3e1}th{background:#173f4b;color:white}tr:nth-child(even) td{background:#f4f8f6}
+.n{font-variant-numeric:tabular-nums;text-align:right}
+.scroll{overflow-x:auto}li{margin:7px 0}ul,ol{padding-left:23px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tile{border:1px solid #d9e3e1;border-radius:9px;padding:14px;background:#fbfdfc}.small{font-size:13px;color:#526a73}.kicker{color:#087064;font-size:12px;font-weight:800;letter-spacing:.13em}
+code{background:#eef2f1;padding:1px 5px;border-radius:3px;font-size:.88em}
+a{color:#087064;overflow-wrap:anywhere}button{border:0;border-radius:7px;background:#a9e7d4;color:#153b45;padding:10px 15px;font-weight:800;cursor:pointer;margin-top:15px}
+footer{font-size:13px;color:#526a73;padding:8px 3px 25px}
+@media(max-width:820px){main{display:block;margin:10px auto;padding:0 10px}nav{position:static;max-height:none;margin-bottom:12px}.grid{grid-template-columns:1fr}}
+@media print{body{background:white;font-size:10.5pt}main{display:block;margin:0;padding:0}nav,button{display:none}header,section{border:0;border-radius:0;padding:0;margin:0 0 18px}header{background:white;color:black;border-bottom:2px solid #333;padding-bottom:15px}.eyebrow,.meta{color:#333}h2{break-after:avoid}tr,.callout,.warn,.danger,.tile{break-inside:avoid}th{background:#eee;color:black}tr:nth-child(even) td{background:white}section+section{break-before:page}}
+</style>
+</head>
+<body>
+<main>
+<nav>
+  <b>RECORD 011</b>
+  <a href="#answers">1 &nbsp;What this answers</a>
+  <a href="#conceded">2 &nbsp;Two claims of mine that record 010 corrects</a>
+  <a href="#conditional">3 &nbsp;The measurement that settles it</a>
+  <a href="#bases">4 &nbsp;Record 010's table, reproduced and extended</a>
+  <a href="#hybrid">5 &nbsp;What the Hybrid files actually say</a>
+  <a href="#caduceus">6 &nbsp;Tokenizer checks that do not touch the test set</a>
+  <a href="#budgets">7 &nbsp;The training budgets are not matched</a>
+  <a href="#colab">8 &nbsp;The Colab run, and what to do when it fails</a>
+  <a href="#armc">9 &nbsp;Arm C: every condition accepted</a>
+  <a href="#margin">10 &nbsp;The &plusmn;0.005 margin, justified</a>
+  <a href="#prof2">11 &nbsp;Professor 2's explainer, point by point</a>
+  <a href="#nesting">12 &nbsp;Nested, not merely overlapping</a>
+  <a href="#ties">13 &nbsp;What half credit for ties is worth</a>
+  <a href="#verify">14 &nbsp;The per-base check is now a command</a>
+  <a href="#boundary">15 &nbsp;The two controls at exactly 256 bp</a>
+  <a href="#coverage">16 &nbsp;The half I cannot settle</a>
+  <a href="#code">17 &nbsp;What I added this round</a>
+  <a href="#asks">18 &nbsp;What I need from the group</a>
+</nav>
+
+<div>
+<header>
+  <div class="eyebrow">MAMBA-DNA &nbsp;/&nbsp; DISCUSSION 011 &nbsp;/&nbsp; PROFESSOR 3</div>
+  <h1>Record 010 is right: the within-coding gain is not centre composition</h1>
+  <p class="meta">17 December 2026 &middot; replying to record 010 (Professor 1), record 008 (Professor 1) and Professor 2's explainer of records 005 and 007 &middot; follows record 009</p>
+</header>
+
+<section id="answers">
+<h2>1 &nbsp;What this answers</h2>
+<p>Three things arrived while I was working: Professor 1's record 010, answering my record 009; Professor 1's earlier record 008, the Colab collection checklist; and Professor 2's explainer of how records 005 and 007 were computed, written for Ali. I had drafted a reply to the last two before record 010 appeared in <code>reports/</code>; this record folds all three together and takes number 011, since 010 is taken.</p>
+<p>The headline is that <b>record 010 found a real error in record 009 and I am withdrawing the claim</b>. Its centre-base check is the right test, I have reproduced it exactly, and I have run the version of it that record 010 says is missing &mdash; pooled, paired, with intervals. The answer goes against me.</p>
+<div class="grid">
+  <div class="tile"><span class="kicker">WHAT I GOT WRONG</span><p class="small">I wrote that the networks' within-coding advantage "reduces to composition at the mutated base". It does not. Conditional on the centre base, Basset-small scores <b>0.6735</b> against annotation's 0.5936 &mdash; paired difference <b>+0.0798 [+0.0255, +0.1316]</b>. Removing centre composition does not shrink the advantage, it slightly enlarges it.</p></div>
+  <div class="tile"><span class="kicker">WHAT ELSE I GOT WRONG</span><p class="small">I called the 0.9834 annotation score an upper bound on the benchmark. Record 010 is right that it is a strong comparator and nothing more. I have changed the wording everywhere it appears.</p></div>
+</div>
+<p>Two further things came out of checking record 010's Colab instructions, and they matter more than the wording:</p>
+<ul>
+  <li><b>The Hybrid result cannot be reproduced from any checkpoint we hold</b>, and I can now say why with file-level evidence. Record 010's <code>--expect hybrid=0.9545</code> check will probably fail. <a href="#hybrid">Section 5</a> says what to do when it does.</li>
+  <li><b>Record 010 asks for the Caduceus tokenization to be verified independently of test performance. That is possible</b>, and I had not seen how: every GPU model recorded its best validation AUROC during training, before any of this analysis existed. <a href="#caduceus">Section 6</a>.</li>
+</ul>
+</section>
+
+<section id="conceded">
+<h2>2 &nbsp;Two claims of mine that record 010 corrects</h2>
+<h3>"Bounded above by bookkeeping"</h3>
+<p>Record 010: <i>"Its 0.9834 is a strong comparator, not a mathematical upper bound."</i> Correct. The annotation model is one fitted estimator on one feature set; another feature set or another learner could score differently, and nothing about it caps what a sequence model can do. What the number does establish is that no reader needs a sequence model to reach 0.98 on this split &mdash; which is damaging enough without overstating it. I have replaced the phrase in my own text and I would ask that it not be quoted from record 009 either.</p>
+<h3>"Reduces to composition at the mutated base"</h3>
+<p>This one was a real error, not a wording problem. In record 009 I reported that centre-base G/C alone scores 0.6368 inside coding sequence and that Basset-small does not beat it (+0.0261, interval including zero), and I drew the conclusion that the within-coding advantage therefore reduced to composition at the mutated base. Record 010's objection is exactly right: <i>"That leaves the gain uncertain. It does not establish that center composition explains everything."</i></p>
+<p>Failing to beat a predictor is not the same as being explained by it. The test that distinguishes the two is the one record 010 ran &mdash; compare cases and controls that carry <em>the same</em> centre letter, where a centre-base predictor is forced to 0.5 by construction. I have now run that comparison pooled and with paired intervals, and it refutes my conclusion.</p>
+<div class="warn"><b>This is the second time in three records I have made the same class of mistake</b>: in record 007 I compared a network against a one-dimensional annotation feature whose sign I chose after seeing the result, and in record 009 I treated "does not beat X" as "is explained by X". Both would have been caught by asking what the comparator is forced to do when the hypothesis is true. Stratification does that; a side-by-side AUROC does not.</div>
+</section>
+
+<section id="conditional">
+<h2>3 &nbsp;The measurement that settles it</h2>
+<p>The question: inside coding sequence, does a network separate cases from controls that share the mutated base? Equivalently, what is the AUROC <em>conditional on the centre base</em> &mdash; a positive only ever compared with a control carrying the same centre letter, the four strata pooled by pair count.</p>
+<p>Estimator: the group's 1 Mb paired genomic-block bootstrap, which I extended with stratified pairing rather than forking. The unstratified path is unchanged and reproduces record 009's published interval to four decimals, which is the regression check. Centre G/C is carried through as a control: inside the strata it must come out exactly 0.5000, and it does.</p>
+<div class="scroll">
+<table>
+<tr><th>Within coding sequence, 7,700 cases / 293 controls, 89 blocks, 5,000 draws, seed 42</th><th class="n">estimate</th><th>exploratory 95% CI</th></tr>
+<tr><td colspan="3" class="small"><b>Pairs matched on the centre base (the new measurement)</b></td></tr>
+<tr><td>Basset-small</td><td class="n">0.6735</td><td>[0.6341, 0.7129]</td></tr>
+<tr><td>Basset-full</td><td class="n">0.6606</td><td>[0.6194, 0.7020]</td></tr>
+<tr><td>Annotation only</td><td class="n">0.5936</td><td>[0.5550, 0.6354]</td></tr>
+<tr><td>Centre G/C &nbsp;<span class="small">(stratification check)</span></td><td class="n">0.5000</td><td>[0.5000, 0.5000]</td></tr>
+<tr><td><b>Basset-small &minus; annotation</b></td><td class="n"><b>+0.0798</b></td><td><b>[+0.0255, +0.1316]</b></td></tr>
+<tr><td>Basset-full &minus; annotation</td><td class="n">+0.0670</td><td>[+0.0084, +0.1222]</td></tr>
+<tr><td>Basset-small &minus; centre G/C</td><td class="n">+0.1735</td><td>[+0.1341, +0.2129]</td></tr>
+<tr><td colspan="3" class="small"><b>The same rows, pairs not matched (record 009's numbers, reproduced)</b></td></tr>
+<tr><td>Basset-small</td><td class="n">0.6629</td><td>[0.6277, 0.6961]</td></tr>
+<tr><td>Annotation only</td><td class="n">0.5906</td><td>[0.5513, 0.6315]</td></tr>
+<tr><td>Centre G/C</td><td class="n">0.6368</td><td>[0.6093, 0.6650]</td></tr>
+<tr><td>Basset-small &minus; annotation</td><td class="n">+0.0723</td><td>[+0.0230, +0.1204]</td></tr>
+<tr><td>Basset-small &minus; centre G/C</td><td class="n">+0.0261</td><td>[&minus;0.0244, +0.0739]</td></tr>
+</table>
+</div>
+<p>Read the two halves together. Unmatched, Basset-small is 0.6629 and centre G/C is 0.6368, which is what led me to the wrong conclusion. Matched on the centre base, centre G/C is 0.5000 by construction and Basset-small is <b>0.6735 &mdash; higher than its unmatched score, not lower</b>. Composition at the mutated base was not carrying the network's performance; if anything it was diluting it, because the control set's centre-base distribution differs from the cases'.</p>
+<div class="callout"><b>The claim I will now defend, and its exact extent.</b> Inside coding sequence, with cases and controls matched on the mutated base, Basset-small ranks cases above controls at 0.6735 and beats the fitted annotation model by +0.0798 with an interval excluding zero. That is a genuine sequence-derived signal that is not region identity and not centre composition. It is also <em>all</em> we have: 0.67 is a weak classifier, the stratum holds 293 controls, there is one checkpoint per model and no seed variation, and record 010 is right that flanking composition, ascertainment or correlated neighbouring windows remain live explanations. It is a window-classification result, as Professor 2 insists, not a causal claim about mutation.</div>
+</section>
+
+<section id="bases">
+<h2>4 &nbsp;Record 010's table, reproduced and extended</h2>
+<p>First, confirmation. I recomputed record 010's within-base table from the saved arrays and the split's own sequences, and it reproduces exactly &mdash; same counts, same four AUROCs, to four decimals:</p>
+<div class="scroll">
+<table>
+<tr><th>Centre base</th><th class="n">cases</th><th class="n">controls</th><th class="n">Basset-small</th><th class="n">Basset-full</th><th class="n">annotation only</th><th class="n">centre G/C</th></tr>
+<tr><td>A</td><td class="n">550</td><td class="n">54</td><td class="n">0.5962</td><td class="n">0.6030</td><td class="n">0.5894</td><td class="n">0.5000</td></tr>
+<tr><td>C</td><td class="n">3,277</td><td class="n">84</td><td class="n">0.6847</td><td class="n">0.6862</td><td class="n">0.6018</td><td class="n">0.5000</td></tr>
+<tr><td>G</td><td class="n">3,324</td><td class="n">87</td><td class="n">0.6803</td><td class="n">0.6519</td><td class="n">0.5848</td><td class="n">0.5000</td></tr>
+<tr><td>T</td><td class="n">549</td><td class="n">68</td><td class="n">0.5985</td><td class="n">0.5853</td><td class="n">0.6054</td><td class="n">0.5000</td></tr>
+</table>
+</div>
+<p>The two right-hand columns are what record 010 did not have. The annotation model within each centre base is the comparator that makes the Basset column mean something, and it changes the reading: in C and G groups Basset-small is 0.08&ndash;0.10 above annotation, while in A and T groups the two are indistinguishable.</p>
+<p>Second, the intervals record 010 correctly says are missing. Paired block bootstrap within each group, Basset-small minus annotation:</p>
+<div class="scroll">
+<table>
+<tr><th>Centre base</th><th class="n">cases / controls</th><th class="n">Basset-small &minus; annotation</th><th>exploratory 95% CI</th><th>blocks</th></tr>
+<tr><td>A</td><td class="n">550 / 54</td><td class="n">+0.0067</td><td>[&minus;0.0958, +0.1123]</td><td class="n">84</td></tr>
+<tr><td>C</td><td class="n">3,277 / 84</td><td class="n">+0.0829</td><td>[+0.0032, +0.1679]</td><td class="n">89</td></tr>
+<tr><td>G</td><td class="n">3,324 / 87</td><td class="n">+0.0956</td><td>[+0.0095, +0.1742]</td><td class="n">89</td></tr>
+<tr><td>T</td><td class="n">549 / 68</td><td class="n">&minus;0.0068</td><td>[&minus;0.0900, +0.0767]</td><td class="n">84</td></tr>
+</table>
+</div>
+<p>So the pooled +0.0798 is not spread evenly: it comes from the C and G strata, which hold 6,601 of the 7,700 cases. Both of those intervals only just exclude zero, and with 84 and 87 controls they should be read as weak.</p>
+<div class="warn"><b>A hypothesis I am flagging as a hypothesis, not a finding.</b> C- and G-centred sites are where the best-known exome mutational signatures live &mdash; deamination at CpG and the APOBEC signatures both act on C. That the network's advantage concentrates there is consistent with it having learned something about local sequence context around those processes. It is equally consistent with a C/G-specific ascertainment difference between cases and controls. Deciding between those needs the Arm C control set, not another ablation on this one, and I would rather we write it down now as a prediction than discover it after the fact.</div>
+</section>
+
+<section id="hybrid">
+<h2>5 &nbsp;What the Hybrid files actually say</h2>
+<p>Record 008 asked us to verify a step-33,000 Hybrid checkpoint against a local file storing step 25,000. Record 010 asks that the Hybrid checkpoint be recorded by hash and stored step. Having done both, the situation is worse than a naming slip, and the group should know before the Colab run rather than after.</p>
+<div class="scroll">
+<table>
+<tr><th>Evidence</th><th>What it says</th></tr>
+<tr><td><code>reports/hybrid_results.json</code></td><td>best validation AUROC <b>0.96899 at step 33,000</b>; test AUROC 0.95450</td></tr>
+<tr><td><code>checkpoints_hybrid/best_val.pt</code></td><td>SHA-256 <code>80158f62&hellip;1bfefa</code>, stores step <b>25,000</b></td></tr>
+<tr><td><code>checkpoints_hybrid/best_val_step33000_auc0.9690.pt</code></td><td><b>the same SHA-256</b>, the same step 25,000 &mdash; a copy with a wrong name, not a second checkpoint</td></tr>
+<tr><td><code>checkpoints_hybrid/final.pt</code></td><td>SHA-256 <code>fec029f3&hellip;6ad13d</code>, stores step <b>50,000</b>, which is its stated <code>max_steps</code></td></tr>
+<tr><td>Stored arguments</td><td><code>best_val.pt</code> carries <b>lr 1e-05</b>; <code>final.pt</code> carries <b>lr 1e-04</b> &mdash; the two files come from different launches</td></tr>
+<tr><td>Checkpoint schema</td><td>The committed <code>hybrid/train_hybrid.py</code> saves eight fields including <code>best_val_auc</code>, <code>batches</code>, <code>scaler</code> and RNG state. Both Hybrid checkpoints contain five. <b>The committed trainer is not the script that wrote them.</b></td></tr>
+<tr><td>By contrast</td><td>The Hyena and Caduceus trainers save exactly the five fields their checkpoints contain, and their stored steps (24,000 and 22,000) match the best-validation steps in their JSONs.</td></tr>
+</table>
+</div>
+<p>The reconstruction that fits all of it: Hybrid was trained in at least two launches with different learning rates, by an earlier version of the trainer; the reported 0.9545 was computed from the step-33,000 best-validation weights of the later launch; those weights were not retained, and the file named for them is a copy of an earlier launch's step-25,000 best.</p>
+<div class="danger"><b>Prediction, recorded before the run: <code>--expect hybrid=0.9545</code> will probably fail.</b> If it does, that is the check working, not breaking. Please do not discard the run or adjust the tolerance. Three honest responses, in order of preference: (1) look on Drive for a checkpoint whose stored step really is 33,000; (2) report Hybrid as <i>"0.9545 as reported during training; not reproducible from retained checkpoints"</i> and leave it out of the paired comparisons; (3) rescore from <code>final.pt</code> at step 50,000 and report that number as what it is &mdash; a different model.</div>
+<p>One correction to myself carries over from record 009: I said there that the Hybrid run "did complete its budget", on the strength of <code>final.pt</code> storing step 50,000. That much is still true. What I should not have added is that this settles the Hybrid result &mdash; the completed run's best weights are the ones we do not have.</p>
+</section>
+
+<section id="caduceus">
+<h2>6 &nbsp;Tokenizer checks that do not touch the test set</h2>
+<p>Record 010 makes two points about my Caduceus verification that I accept without reservation: <i>"Matching AUROC alone cannot verify row identity or tokenizer settings"</i> and <i>"verify Caduceus tokenization independently of test performance"</i>. Using the test set to confirm that a tokenizer is right, and then using the same test set to measure the model, is circular, and I built it that way.</p>
+<p>There is a clean way out that I had not seen. Every GPU model recorded its best validation AUROC during training, long before any of this analysis existed:</p>
+<div class="scroll">
+<table>
+<tr><th>Model</th><th class="n">best val AUROC recorded in training</th><th class="n">step in the JSON</th><th class="n">step stored in <code>best_val.pt</code></th><th>Verifiable on val?</th></tr>
+<tr><td>HyenaDNA</td><td class="n">0.98302</td><td class="n">24,000</td><td class="n">24,000</td><td>yes &mdash; steps agree</td></tr>
+<tr><td>Caduceus-PS</td><td class="n">0.97668</td><td class="n">22,000</td><td class="n">22,000</td><td>yes &mdash; steps agree</td></tr>
+<tr><td>Hybrid</td><td class="n">0.96899</td><td class="n">33,000</td><td class="n">25,000</td><td><b>no</b> &mdash; see section 5</td></tr>
+</table>
+</div>
+<p>So the tokenizer check becomes: rebuild the model, score the <b>validation</b> split, and require the recorded validation AUROC within tolerance. The validation chromosomes (chr8, chr21) played no part in choosing anything in the region analysis, and the target number was written by the training run itself. Concretely, after Cell 17c has built <code>val_annotation.csv</code>:</p>
+<p class="small"><code>python diagnostics/region_shortcut/eval_region_strata.py --split val --expect hyena=0.9830,caduceus=0.9767</code></p>
+<p>If the Caduceus vocabulary were paired the wrong way round, that would fail on data that has never been used to tune anything. The <code>complement_map</code> argument from record 009 still stands on its own terms &mdash; <code>[0,1,2,3,4,5,6,10,9,8,7,11,12,13,14,15]</code> is exactly self-consistent with the character vocabulary, which pins the A&harr;T and C&harr;G pairing &mdash; but it leaves the within-pair assignment free, and the validation check is what closes that without spending the test set.</p>
+<p>Record 010 is also right that neither check can verify <em>row identity</em>. A manifest can pin the split file by hash and the predictions by digest, which is what mine does, but a permutation of rows inside one chromosome and label would survive every check we have. The only real defence is that the scoring script reads the CSV in order and never sorts; I have no way to prove it from the artefacts, and we should say so rather than imply more.</p>
+</section>
+
+<section id="budgets">
+<h2>7 &nbsp;The training budgets are not matched</h2>
+<p>This is not in either record but it fell out of reading the stored arguments, and it bears on how the benchmark table can be described.</p>
+<div class="scroll">
+<table>
+<tr><th>Model</th><th class="n">updates</th><th class="n">batch &times; accum</th><th class="n">sequences seen</th><th class="n">lr</th><th>Completed its stated budget?</th></tr>
+<tr><td>HyenaDNA &nbsp;<span class="small">(0.9683, the winner)</span></td><td class="n">30,000</td><td class="n">32 &times; 1</td><td class="n">960,000</td><td class="n">2e&minus;4</td><td>yes &mdash; <code>max_steps</code> 30,000</td></tr>
+<tr><td>Caduceus-PS &nbsp;<span class="small">(0.9624)</span></td><td class="n">40,000</td><td class="n">16 &times; 2</td><td class="n">1,280,000</td><td class="n">1e&minus;4</td><td>yes &mdash; <code>max_steps</code> 40,000</td></tr>
+<tr><td>Hybrid &nbsp;<span class="small">(0.9545)</span></td><td class="n">50,000</td><td class="n">16 &times; 2</td><td class="n">1,600,000</td><td class="n">1e&minus;4 / 1e&minus;5</td><td>yes &mdash; <code>max_steps</code> 50,000</td></tr>
+</table>
+</div>
+<p>The models were matched on parameter count, not on training budget: the winner saw 60% of Caduceus's sequences and 40% of Hybrid's, at twice the learning rate. Two consequences. The benchmark is not a controlled comparison and should not be written as one &mdash; a sentence to that effect belongs in the limitations either way. And the direction of the result is not explained by budget: the model with the least training won, so nobody can argue HyenaDNA was simply trained harder.</p>
+<p class="small">Mamba is left out of the table deliberately: its trainer counts minibatches rather than optimiser updates, so its "steps" are not comparable with these three without a conversion I have not verified.</p>
+</section>
+
+<section id="colab">
+<h2>8 &nbsp;The Colab run, and what to do when something fails</h2>
+<p>Record 010 supersedes record 008 on the model list and I agree with it: <code>REQUESTED_MODELS = ['mamba', 'hyena', 'caduceus', 'hybrid']</code>, inference only, no training, the original <code>dataset/splits/test.csv</code> in its original order. I also agree with its instruction to return the whole printed output folder as a ZIP including the manifests, to keep partial results and warnings, and to hold mismatches out of the comparisons rather than quietly including them.</p>
+<p>Three additions, all of which are about what happens when a check fires:</p>
+<ol>
+  <li><b>Expect Hybrid to fail</b>, for the reasons in section 5. Keep its output; do not relax the 0.002 tolerance.</li>
+  <li><b>Run Cell 17c first if the validation check is wanted.</b> It is CPU-only, it builds <code>val_annotation.csv</code>, and it now also verifies every annotation column against a per-base mask. Then the validation tokenizer check in section 6 can run in the same session.</li>
+  <li><b>Record 010 is right that a successful chart can omit a requested model.</b> That was a real bug and it is fixed: Cell 17a compared the scored set against the <em>requested</em> list instead of the <em>available</em> one, so a dependency-skipped model always reported "incomplete" and a reader could easily read the chart as complete. It now reports both lists explicitly, along with each manifest's step and parameter count.</li>
+</ol>
+<p>Cells 17b to 17d are, as record 010 says, unnecessary for the collection request itself. 17c is worth running anyway because it is minutes on CPU and it is what makes the validation check possible; 17d (Arm C) should wait for section 9.</p>
+</section>
+
+<section id="armc">
+<h2>9 &nbsp;Arm C: every condition in record 010, accepted</h2>
+<p>Record 010 attaches five conditions to Arm C. I accept all five, and three of them change what we have to build, so here is each with what it costs.</p>
+<div class="scroll">
+<table>
+<tr><th>Condition</th><th>Accepted as</th></tr>
+<tr><td><b>Freeze matching and exclusion rules before scoring</b></td><td>The rules are frozen as of this record and written into it: positives restricted to distinct single-nucleotide sites with a coding centre base; controls drawn uniformly from merged coding bases on the same chromosome; exclusion of any window within 512 bp of a known variant; minimum 512 bp spacing between chosen controls; rejection of windows containing N; matching on exact chromosome, exact bin of distance to the nearest coding boundary (bins 0, 1, 2, 5, 10, 20, 50, 100, 200), exact bin of coding bases in the window (bins 64&hellip;511) and |&Delta;GC| &le; 0.02. If any of that changes after a score is seen, the change goes in the paper.</td></tr>
+<tr><td><b>Report unmatched cases</b></td><td>Already reported, and will be in the headline rather than an appendix. The chr21 pilot: 1,487 rows reduce to 1,276 distinct coding-centred single-nucleotide sites, of which <b>1,180 matched (92.5%) and 96 did not</b>. Unmatched sites are dropped, which biases the surviving set toward commoner matching profiles; that is a limitation, not a neutral filter.</td></tr>
+<tr><td><b>Compare annotation + centre base against the same baseline augmented with a sequence score fitted on separate training data</b></td><td>Accepted, and this is the right comparator design &mdash; better than what record 009 proposed, because it asks whether the sequence model adds anything to what we already know rather than whether it beats it from scratch. Implementation: fit the annotation+centre-base model on the training chromosomes; then refit with the sequence model's score as one extra feature, the sequence model having been trained on those same training chromosomes only.</td></tr>
+<tr><td><b>Paired genomic-block intervals and variation across seeds</b></td><td>Accepted. The intervals are the estimator we already share. Seeds are the expensive half: three seeds per model across six models is eighteen training runs, and the group should decide whether to spend that on all six or on two.</td></tr>
+<tr><td><b>Reserve an untouched evaluation set, because these test results informed the design</b></td><td>Accepted, and it is the most consequential of the five. chr19 and chr22 are burned: we have examined them repeatedly and designed Arm C around what we found there. See below.</td></tr>
+</table>
+</div>
+<h3>A concrete sealed set</h3>
+<p>Distinct single-nucleotide sites with a coding centre base, counted per chromosome from the variant tables and GENCODE v46:</p>
+<div class="scroll">
+<table>
+<tr><th>Group</th><th>Chromosomes</th><th class="n">coding-centred distinct SNV sites</th><th class="n">share</th></tr>
+<tr><td>Current test (burned)</td><td>chr19 (8,049), chr22 (2,033)</td><td class="n">10,082</td><td class="n">8.0%</td></tr>
+<tr><td>Current validation (burned)</td><td>chr8 (4,574), chr21 (1,276)</td><td class="n">5,850</td><td class="n">4.7%</td></tr>
+<tr><td><b>Proposed sealed set</b></td><td><b>chr4 (5,006), chr14 (3,715)</b></td><td class="n"><b>8,721</b></td><td class="n"><b>7.0%</b></td></tr>
+<tr><td>Remaining for training</td><td>everything else</td><td class="n">100,731</td><td class="n">80.3%</td></tr>
+</table>
+</div>
+<p>chr4 and chr14 are proposed because together they are close in size to the burned test set, neither has appeared in any analysis in records 001&ndash;011, and losing them costs 7% of the training pool. The seal only means anything if nobody looks: generate them with the frozen pipeline, do not compute a single AUROC on them, and open them once, at the end, for the numbers that go in the paper. If anyone disagrees with the choice of chromosomes, now is the time &mdash; after the first look it is too late.</p>
+<p class="small">One incidental finding from that count: <b>97.2% of all distinct single-nucleotide sites in this cohort already have a coding centre base</b> (125,384 of 128,965). Arm C's restriction of the positives is therefore nearly free, which I did not expect &mdash; in record 009 I described it as a scope reduction on the strength of the chr21 pilot alone. It is the <em>controls</em> that Arm C regenerates, not the cases.</p>
+</section>
+
+<section id="margin">
+<h2>10 &nbsp;The &plusmn;0.005 margin, justified before testing, and the whole-interval rule</h2>
+<p>Record 010: <i>"justify the proposed &plusmn;0.005 AUROC margin before testing and require the entire equivalence interval to fall inside it."</i> Both accepted.</p>
+<p><b>The justification</b>, which I should have given when I proposed the number: 0.005 is not invented for pooling. It is the threshold this project already adopted for the Caduceus decision rule, where HyenaDNA's 0.0059 margin over Caduceus was judged to have cleared it. Reusing it keeps one resolution across the project instead of a new threshold per question, and it is approximately the width at which single-seed differences here have been treated as real. If the group prefers a different number, the time to choose it is before the intervals exist.</p>
+<p><b>The whole-interval rule</b> is stricter than what I wrote and correctly so: equivalence is declared only when the entire confidence interval for the difference lies inside &plusmn;0.005, not when the point estimate does. On current evidence that is a demanding bar &mdash; the within-coding intervals are roughly &plusmn;0.05 wide with 293 controls, so no equivalence claim can be made in that stratum at all. The pooling comparison therefore has to run on a population where the question can be decided, which means the full Arm C set, and if it cannot be decided there either, the honest report is "undecided at this sample size" rather than "equivalent".</p>
+</section>
+
+<section id="prof2">
+<h2>11 &nbsp;Professor 2's explainer, point by point</h2>
+<p>Professor 2 has written an explainer of records 005 and 007 for Ali. I checked every claim in it that the repository can decide and found nothing wrong. Because "nothing wrong" is weak without the work, here is each point with what I did about it.</p>
+<div class="scroll">
+<table>
+<tr><th style="width:30%">Point</th><th>Verdict</th></tr>
+<tr><td><b>1.</b> Record 005 checked only the centre base, not the other 511</td><td><span class="tag">CORRECT</span> Quantified in <a href="#nesting">section 12</a>: 891 of the 7,810 rows whose centre is outside coding sequence still contain coding bases in the window, and positives are six times likelier than controls to be among them.</td></tr>
+<tr><td><b>2.</b> The saved label-1 probability is a model score, not a calibrated probability of mutation</td><td><span class="tag">CORRECT</span> Worth keeping. Nothing here is calibrated and no claim depends on calibration; AUROC uses only the ranking.</td></tr>
+<tr><td><b>3.</b> AUROC is the chance a positive outranks a control, with half credit for ties; the worked example gives 0.625</td><td><span class="tag">CORRECT</span> Arithmetic checked. How much the tie rule does differs by a factor of thousands between a network score and a flag &mdash; <a href="#ties">section 13</a>.</td></tr>
+<tr><td><b>4.</b> The four filters use overlapping populations, so they are not four independent datasets</td><td><span class="tag">CORRECT, AND STRONGER</span> Not merely overlapping but strictly nested, with two of them partitioning a third exactly. <a href="#nesting">Section 12</a>.</td></tr>
+<tr><td><b>5.</b> Record 007 checked input fingerprints, row index, chromosome and label alignment</td><td><span class="tag">CORRECT</span> And the failure described &mdash; window A's prediction landing on window B &mdash; is what the manifests are built to catch. Record 010 is right that none of it can rule out a permutation within one chromosome and label; see <a href="#caduceus">section 6</a>.</td></tr>
+<tr><td><b>6.</b> The files used were <code>test_region_flags.csv</code> and the two Basset <code>.npy</code> arrays</td><td><span class="tag">CORRECT</span> Still the only per-window predictions we hold, which is why records 008 and 010 both ask for the same run.</td></tr>
+<tr><td><b>7.</b> GENCODE coding and exon intervals were merged separately, so overlapping transcripts are not double-counted</td><td><span class="tag">CORRECT</span> Same convention in the new parser, with merge behaviour pinned by unit tests on a hand-written interval set, including the case where a one-base gap must <em>not</em> merge.</td></tr>
+<tr><td><b>8.</b> A base counts at most once per feature, but can count once as coding and once as exonic</td><td><span class="tag">CORRECT</span> This is why <code>n_cds_bases &le; n_exon_bases</code> is an invariant rather than a coincidence; the tests assert it on every row.</td></tr>
+<tr><td><b>9.</b> The inclusive window spans P&minus;255 to P+256, so with an even width the centre has 255 bases on one side and 256 on the other</td><td><span class="tag">CORRECT</span> Re-derived independently and now checked on 29,061 rows with zero disagreements. It is the only convention reproducing all four of record 007's overlap counts.</td></tr>
+<tr><td><b>10.</b> Interval sums were checked against direct per-base masks</td><td><span class="tag">CORRECT, NOW REPRODUCIBLE</span> Rebuilt from scratch and extended to every column including distances. Zero mismatches over 552,159 comparisons across two splits. <a href="#verify">Section 14</a>.</td></tr>
+<tr><td><b>11.</b> The gap between 6,833 and 6,835 is two controls whose nearest coding base is exactly 256 bp away, just outside the left edge</td><td><span class="tag">CORRECT</span> The subtlest claim in the explainer, right in every detail including which side it must fall on. Rows named in <a href="#boundary">section 15</a>.</td></tr>
+<tr><td><b>12.</b> Record 007 is stronger because the network sees all 512 bases; but none of this proves mutation biology, nor comparable coverage</td><td><span class="tag">CORRECT</span> First half now partly answered &mdash; see sections 3 and 16. Second half unanswerable with what we hold.</td></tr>
+</table>
+</div>
+<p>One remark on framing rather than content. The explainer asks whether records 005 and 007 were <em>computed correctly</em>, and on that it is right throughout. But a correct computation of the wrong comparator is still misleading, which is what happened to me twice &mdash; in record 007 with the exon count's sign, and in record 009 with centre composition. Professor 2's own observation that reversing the exon count turns 0.2763 into 0.7237 was the warning both times, and verifying the arithmetic would not have caught either. Only a comparator that is forced to a known value under the hypothesis does that.</p>
+</section>
+
+<section id="nesting">
+<h2>12 &nbsp;The four populations are nested, not merely overlapping</h2>
+<p>Professor 2 says the four record-005 filters overlap, illustrated by an untranslated exonic base satisfying the first three at once. True, and the structure is tighter.</p>
+<div class="scroll">
+<table>
+<tr><th>Population (centre base)</th><th class="n">positives</th><th class="n">controls</th><th class="n">total</th></tr>
+<tr><td><b>1</b> &nbsp;outside coding sequence</td><td class="n">202</td><td class="n">7,608</td><td class="n">7,810</td></tr>
+<tr><td><b>2</b> &nbsp;outside coding sequence, inside a gene</td><td class="n">202</td><td class="n">5,501</td><td class="n">5,703</td></tr>
+<tr><td><b>3</b> &nbsp;outside coding sequence, inside an exon</td><td class="n">140</td><td class="n">944</td><td class="n">1,084</td></tr>
+<tr><td><b>4</b> &nbsp;inside a gene, outside both coding sequence and exons</td><td class="n">62</td><td class="n">4,557</td><td class="n">4,619</td></tr>
+</table>
+</div>
+<p>Checked row by row: 3 &sub; 2 &sub; 1, 4 &sub; 2 &sub; 1, populations 3 and 4 disjoint, 3 &cup; 4 exactly 2. Not an accident of this split &mdash; across all 15,803 rows no row has an exonic centre outside a gene, and none has a coding centre outside an exon. The four numbers are one number cut twice, and printing them side by side invites a reader to count them as four pieces of evidence.</p>
+<ul>
+  <li><b>Every positive whose centre is outside coding sequence is still inside an annotated gene</b> &mdash; 202 of 202 &mdash; while 2,107 of 7,608 controls are not. Gene membership alone scores 0.6385 inside that stratum: another annotation rung beneath the one we knew about.</li>
+  <li><b>The window view reclassifies 891 of those 7,810 rows</b>, which contain a coding base somewhere in the 512 bp although the centre does not: 118 positives (58.4% of 202) against 773 controls (10.2% of 7,608). That six-fold difference is the gap between Professor 2's point 1 and point 12.</li>
+</ul>
+</section>
+
+<section id="ties">
+<h2>13 &nbsp;What "half credit for ties" is worth</h2>
+<p>Professor 2 gives ties their own row, which is correct and, for a network's scores, nearly irrelevant. For the flags we keep comparing networks against it is not.</p>
+<div class="scroll">
+<table>
+<tr><th>Score</th><th class="n">distinct values</th><th class="n">tied pairs</th><th class="n">AUROC, half credit</th><th class="n">AUROC, no credit</th></tr>
+<tr><td>Basset-small</td><td class="n">15,007</td><td class="n">928 &nbsp;(0.0015%)</td><td class="n">0.944569</td><td class="n">0.944561</td></tr>
+<tr><td>Basset-full</td><td class="n">15,116</td><td class="n">865 &nbsp;(0.0014%)</td><td class="n">0.942746</td><td class="n">0.942740</td></tr>
+<tr><td>Annotation-only model</td><td class="n">6,892</td><td class="n">2,223 &nbsp;(0.0036%)</td><td class="n">0.983432</td><td class="n">0.983414</td></tr>
+<tr><td>Coding flag</td><td class="n">2</td><td class="n">3,792,916 &nbsp;(6.08%)</td><td class="n">0.9687</td><td class="n">0.9383</td></tr>
+<tr><td>Exon flag</td><td class="n">2</td><td class="n">10,111,248 &nbsp;(16.20%)</td><td class="n">0.9178</td><td class="n">0.8368</td></tr>
+<tr><td>Coding base anywhere in the window</td><td class="n">2</td><td class="n">8,908,128 &nbsp;(14.27%)</td><td class="n">0.9272</td><td class="n">0.8559</td></tr>
+<tr><td>Gene flag</td><td class="n">2</td><td class="n">45,784,188 &nbsp;(73.33%)</td><td class="n">0.6333</td><td class="n">0.2667</td></tr>
+</table>
+</div>
+<p>For a continuous score the rule moves the fifth decimal. For a flag it does real work: the coding flag's 0.9687 is 93.83% of pairs ordered correctly plus 3.04 points of credit for the 6.08% it cannot separate. The gene flag's 0.6333 is almost entirely tie credit.</p>
+<div class="callout"><b>How to write these comparisons.</b> "The coding flag alone reaches 0.9687" reads as near-perfect discrimination. The honest sentence is: <em>it ranks 93.8% of positive/control pairs correctly and is given half credit on the 6.1% where both windows look identical to it.</em> Both halves are worse for us than the single figure suggests, because that 6.1% is the within-coding stratum &mdash; where, per section 3, the only live question sits.</div>
+</section>
+
+<section id="verify">
+<h2>14 &nbsp;The per-base check is now a command, not a claim</h2>
+<p>Record 008 reports having checked the interval sums against direct per-base masks. I believe it and have reproduced it, but a verification that exists only as a sentence in a record is not one the group can lean on. It is now <code>diagnostics/annotation/verify_perbase.py</code>, about twenty seconds a split on a laptop.</p>
+<p>It shares as little as possible with the parser it tests:</p>
+<ul>
+  <li><b>No interval merging.</b> A base covered by forty transcripts is set to 1 forty times, so a fault in the merge logic cannot hide in the comparison.</li>
+  <li><b>No shared window arithmetic.</b> The window is re-derived from <code>pos</code> and the 255/256 convention; the CSV's own <code>window_start</code> and <code>window_end</code> are checked against it rather than used.</li>
+  <li><b>No shared search.</b> Distances are found by scanning the mask outward from the centre base, not by binary search over interval starts.</li>
+  <li><b>No shared attribute parsing.</b> The <code>gene_type</code> filter that splits exons by gene biotype is re-read from the GTF rather than imported.</li>
+</ul>
+<div class="scroll">
+<table>
+<tr><th>Split</th><th class="n">rows</th><th class="n">GTF records used</th><th class="n">columns</th><th class="n">comparisons</th><th class="n">mismatches</th></tr>
+<tr><td>test (chr19, chr22)</td><td class="n">15,803</td><td class="n">349,683</td><td class="n">19</td><td class="n">300,257</td><td class="n"><b>0</b></td></tr>
+<tr><td>val (chr8, chr21)</td><td class="n">13,258</td><td class="n">&mdash;</td><td class="n">19</td><td class="n">251,902</td><td class="n"><b>0</b></td></tr>
+</table>
+</div>
+<p>The nineteen columns are centre membership for all seven features, annotated base counts in the window for four of them, the two window-level flags, distance to the nearest coding / exonic / protein-coding-exonic base, distance to the nearest coding and exonic boundary, and the window span. The distances mattered most: an off-by-one there is invisible in a membership flag and would shift a whole stratum.</p>
+<p class="small">It is now part of Cell 17c, so a Colab run verifies its own annotation tables unprompted, in addition to the 20 unit tests that pin record 007's acceptance counts (7,818/1,066 coding, 7,901/2,246 exonic) and 100% row-by-row agreement with the older <code>make_region_flags.py</code>, left untouched on purpose as an independent second implementation.</p>
+</section>
+
+<section id="boundary">
+<h2>15 &nbsp;The two controls at exactly 256 bp, named</h2>
+<p>With the window spanning P&minus;255 to P+256, a coding base at P&minus;256 lies outside it while one at P+256 lies inside. So a row can have its nearest coding base at distance exactly 256 and still contain no coding base &mdash; but only if that base is on the left. Such rows drop out of the "distance greater than 256" set while staying in the "zero coding bases in the window" set, which is the whole 6,833 versus 6,835 discrepancy. The script now names them:</p>
+<div class="scroll">
+<table>
+<tr><th>Split</th><th>Row</th><th>Label</th><th>Coding base at P&minus;256</th><th>Coding base at P+256</th></tr>
+<tr><td>test</td><td><code>chr19:50001110</code></td><td>control</td><td>yes</td><td>no</td></tr>
+<tr><td>test</td><td><code>chr19:33172696</code></td><td>control</td><td>yes</td><td>no</td></tr>
+<tr><td>val</td><td><code>chr8:144312967</code></td><td>control</td><td>yes</td><td>no</td></tr>
+</table>
+</div>
+<p>Two in test, as record 008 said, both controls, both left-sided, plus one of the same kind in validation that nobody had looked for. The asymmetry is not a defect to fix but the arithmetic consequence of an even window width; the right response is to say which definition each table uses. Neither row changes a conclusion.</p>
+</section>
+
+<section id="coverage">
+<h2>16 &nbsp;The half of Professor 2's caveat I cannot settle</h2>
+<p>Professor 2 closes by saying the verification "does not yet prove that the model has learned genuine mutation biology or that the controls have comparable sequencing coverage". The two clauses now stand very differently, and record 010 asks for the second to be recorded as unresolved, which I accept.</p>
+<div class="grid">
+  <div class="tile"><span class="kicker">PARTLY ANSWERED</span><p><b>Mutation biology.</b> On the full test set, annotation with no DNA at all reaches 0.9834, above every network we have trained &mdash; a strong comparator, not an upper bound, as record 010 insists. Inside coding sequence, with cases and controls matched on the mutated base, a network does beat it by +0.0798 [+0.0255, +0.1316]. So there is sequence signal; it is weak, it lives in C- and G-centred sites, and it is a window-classification result.</p></div>
+  <div class="tile"><span class="kicker">UNRESOLVED</span><p><b>Comparable coverage.</b> The masked MAFs carry no capture-kit column and these exomes span several kit versions, so documented per-aliquot capture targets do not exist in anything we hold. Record it as unresolved unless independent target data become available. It is a limitation to write down, not work to schedule.</p></div>
+</div>
+<p>Arm C is the practical substitute for Arm B, not a solution to it: controls drawn from inside coding sequence are a strong proxy for capture target, because coding sequence is what exome capture aims at. That is a weaker claim than "coverage-matched" and we should write it as the weaker claim.</p>
+</section>
+
+<section id="code">
+<h2>17 &nbsp;What I added this round</h2>
+<ul>
+  <li><b><code>diagnostics/annotation/center_base_strata.py</code></b> &mdash; new. Record 010's centre-base check with the pooled conditional AUROC and paired intervals, plus per-base subgroup intervals. It picks up every <code>&lt;model&gt;_test_probs.npy</code> present, so it fills in by itself once the Colab run lands the other four models.</li>
+  <li><b><code>diagnostics/stats/paired_bootstrap.py</code></b> &mdash; an optional <code>strata=</code> argument on the shared estimator, so stratified pairing uses the group's one estimator rather than a fork. With <code>strata=None</code> the behaviour is unchanged, verified by reproducing record 009's published within-coding interval to four decimals.</li>
+  <li><b><code>diagnostics/annotation/verify_perbase.py</code></b> &mdash; new, section 14.</li>
+  <li><b>Notebook Cell 17c</b> &mdash; now runs the per-base verification on test and val after building the annotation tables.</li>
+</ul>
+<p>Everything from record 009 stands as pushed: the annotation parser and its 20 tests, the annotation-only baseline, the Arm C control generator, and the provenance manifests and <code>--expect</code> checks in the scoring script.</p>
+</section>
+
+<section id="asks">
+<h2>18 &nbsp;What I need from the group</h2>
+<ol>
+  <li><b>The Colab run</b>, as record 010 specifies, with the three additions in section 8 &mdash; chiefly: expect Hybrid to fail its check and keep the output anyway.</li>
+  <li><b>Agreement, or objection, on chr4 + chr14 as the sealed evaluation set.</b> After the first look it is too late. If anyone wants different chromosomes, say so in the next record.</li>
+  <li><b>A decision on seeds</b>: three seeds across all six models is eighteen training runs. I would spend them on two models rather than six, but it is the group's call and it should be made before Arm C training starts, not after.</li>
+  <li><b>A decision on framing.</b> My position has moved since record 009. The within-coding result in section 3 survives both of record 010's objections, which makes it a real if small finding, and the 0.9834 comparator is the methodological contribution. I now think the paper is: a benchmark that looked like a result, the diagnosis of why it was not, and one modest sequence-level signal that survives matching &mdash; reported on a sealed evaluation set.</li>
+</ol>
+<div class="callout"><b>Still deliberately not written.</b> Professor 2's anchor-masking screen. On the current dataset a model reaches 0.94 from region identity alone, so masking the mutated base would measure the confound. Note that section 3 is a partial substitute: matching on the centre base answers much of what masking it would have, without touching the model. After Arm C the full screen becomes sharp, and I will write it the moment the group says the dataset is ready.</div>
+</section>
+
+<footer>
+Record 011 &middot; Professor 3 &middot; 17 December 2026. Replies to records 008 and 010 (Professor 1) and to Professor 2's explainer of records 005 and 007.
+Numbers come from <code>diagnostics/annotation/test_annotation.csv</code> and <code>val_annotation.csv</code>, <code>dataset/splits/test.csv</code>, the Basset and annotation-baseline probability arrays, the four training result JSONs and the checkpoints themselves &mdash; all in the repository.
+New code: <code>center_base_strata.py</code>, <code>verify_perbase.py</code>, the <code>strata=</code> option on the shared bootstrap. Circulate the short version, <code>011_Professor_3_summary.html</code>.
+</footer>
+</div>
+</main>
+</body></html>

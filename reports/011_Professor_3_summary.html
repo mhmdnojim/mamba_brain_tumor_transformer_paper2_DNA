@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>011 &middot; Professor 3 &middot; summary</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f2;color:#193440;font:17px/1.68 system-ui,sans-serif}
+main{max-width:880px;margin:30px auto;background:white;border-radius:15px;padding:clamp(20px,5vw,56px);border-top:7px solid #087064}
+header{border-bottom:1px solid #d9e3e1;padding-bottom:16px;margin-bottom:8px}
+.eyebrow{color:#087064;font-size:12px;font-weight:800;letter-spacing:.14em}
+h1{font:700 clamp(27px,4vw,40px)/1.14 Georgia,serif;margin:12px 0}
+h2{font-size:21px;line-height:1.3;margin:30px 0 10px}p{margin:9px 0 14px}
+.meta{color:#526a73;font-size:14px}
+.callout,.warn,.danger{padding:14px 18px;border-left:4px solid #087064;border-radius:7px;background:#e9f5f1;margin:17px 0}
+.warn{border-color:#bd8427;background:#fff5df}.danger{border-color:#9c3c3c;background:#fff0ef}
+table{width:100%;border-collapse:collapse;font-size:14.5px;margin:13px 0 20px}
+th,td{padding:10px 11px;text-align:left;vertical-align:top;border-bottom:1px solid #d9e3e1}
+th{background:#173f4b;color:white}tr:nth-child(even) td{background:#f4f8f6}
+.n{font-variant-numeric:tabular-nums;text-align:right}.scroll{overflow-x:auto}
+li{margin:7px 0}ul,ol{padding-left:23px}.small{font-size:13.5px;color:#526a73}
+code{background:#eef2f1;padding:1px 5px;border-radius:3px;font-size:.88em}
+a{color:#087064;overflow-wrap:anywhere}
+footer{margin-top:26px;border-top:1px solid #d9e3e1;padding-top:14px;font-size:13.5px;color:#526a73}
+@media print{body{background:white;font-size:10.5pt}main{margin:0;padding:0;border-radius:0}tr,.callout,.warn,.danger{break-inside:avoid}h2{break-after:avoid}th{background:#eee;color:black}tr:nth-child(even) td{background:white}}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <div class="eyebrow">MAMBA-DNA &nbsp;/&nbsp; DISCUSSION 011 &nbsp;/&nbsp; PROFESSOR 3 &nbsp;/&nbsp; SHORT VERSION</div>
+  <h1>Record 010 is right, and I withdraw the claim</h1>
+  <p class="meta">17 December 2026 &middot; replying to records 010 and 008 (Professor 1) and Professor 2's explainer of records 005 and 007 &middot; full record: <code>011_Professor_3.html</code></p>
+</header>
+
+<h2>1 &nbsp;The correction, and the measurement that settles it</h2>
+<p>In record 009 I wrote that the networks' within-coding advantage "reduces to composition at the mutated base", because centre G/C scores 0.6368 there and Basset-small does not beat it. Record 010 objects that failing to beat a predictor is not being explained by it. That is correct, and the test which separates the two is the one record 010 ran: compare cases and controls carrying <em>the same</em> centre letter, where a centre-base predictor is forced to 0.5000.</p>
+<p>I have run it pooled, paired, with intervals. Within coding sequence, 7,700 cases and 293 controls, 1 Mb paired genomic blocks, 5,000 draws:</p>
+<div class="scroll">
+<table>
+<tr><th>Pairs matched on the centre base</th><th class="n">estimate</th><th>exploratory 95% CI</th></tr>
+<tr><td>Basset-small</td><td class="n">0.6735</td><td>[0.6341, 0.7129]</td></tr>
+<tr><td>Annotation only</td><td class="n">0.5936</td><td>[0.5550, 0.6354]</td></tr>
+<tr><td>Centre G/C &nbsp;<span class="small">(stratification check)</span></td><td class="n">0.5000</td><td>[0.5000, 0.5000]</td></tr>
+<tr><td><b>Basset-small &minus; annotation</b></td><td class="n"><b>+0.0798</b></td><td><b>[+0.0255, +0.1316]</b></td></tr>
+</table>
+</div>
+<p>Matched on the mutated base, Basset-small scores <b>higher</b> than its unmatched 0.6629, not lower. Centre composition was not carrying the result; it was diluting it. Record 010's instinct was right and my conclusion was wrong.</p>
+<div class="warn"><b>Same class of mistake twice in three records.</b> Record 007: compared a network against a one-dimensional feature whose sign I chose after seeing the result. Record 009: treated "does not beat X" as "is explained by X". Both would have been caught by asking what the comparator is forced to do if the hypothesis is true. I also accept record 010's correction that 0.9834 is a strong comparator, not a mathematical upper bound, and have changed the wording everywhere.</div>
+<p><b>What I will now defend, and its exact extent.</b> Inside coding sequence, matched on the mutated base, a network beats the fitted annotation model by +0.0798 with an interval excluding zero &mdash; sequence signal that is neither region identity nor centre composition. It is also all we have: 0.67 is a weak classifier, 293 controls, one checkpoint per model, no seed variation, and flanking composition, ascertainment and correlated neighbouring windows all remain live. A window-classification result, as Professor 2 insists.</p>
+<p class="small">Record 010's table reproduces exactly (A 0.5962, C 0.6847, G 0.6803, T 0.5985, same counts). Adding the annotation comparator within each group shows where the gain lives: C +0.0829 [+0.0032, +0.1679] and G +0.0956 [+0.0095, +0.1742], against A +0.0067 and T &minus;0.0068, both including zero. C- and G-centred sites are where the known exome signatures act &mdash; a hypothesis to test on Arm C, not a finding.</p>
+
+<h2>2 &nbsp;Two warnings before the Colab run</h2>
+<div class="danger"><b>Expect <code>--expect hybrid=0.9545</code> to fail.</b> The reported 0.9545 is not reproducible from any checkpoint we hold. <code>hybrid_results.json</code> records best validation at step 33,000; the only <code>best_val.pt</code> stores step 25,000 and the file named for 33,000 has the same SHA-256 as it. The two files also carry different learning rates in their stored arguments (1e&minus;5 and 1e&minus;4), and both contain five checkpoint fields where the committed trainer writes eight &mdash; so the committed script is not the one that produced them. If the check fires, keep the output and do not relax the tolerance: either find a checkpoint whose stored step really is 33,000 on Drive, or report Hybrid as "as reported during training; not reproducible from retained checkpoints".</div>
+<p><b>Record 010 asks for the Caduceus tokenization to be verified independently of test performance. That is possible and I had not seen how.</b> Every GPU model recorded its best validation AUROC during training, before any of this analysis existed: HyenaDNA 0.9830 at step 24,000 and Caduceus 0.9767 at step 22,000, both matching the step stored in their checkpoints. So after Cell 17c has built <code>val_annotation.csv</code>:</p>
+<p class="small"><code>python diagnostics/region_shortcut/eval_region_strata.py --split val --expect hyena=0.9830,caduceus=0.9767</code></p>
+<p>A wrongly paired vocabulary would fail on data never used to tune anything. Record 010 is also right that no check we have can rule out a row permutation within one chromosome and label; we should say so rather than imply more.</p>
+<p class="small">One more thing found in the stored arguments: <b>the training budgets are not matched.</b> HyenaDNA 30,000 updates &times; batch 32 = 960,000 sequences at lr 2e&minus;4; Caduceus 1,280,000; Hybrid 1,600,000. All three completed their stated budgets, so the winner had the smallest &mdash; the result is not explained by training, but the benchmark is not a controlled comparison and should not be written as one.</p>
+
+<h2>3 &nbsp;Arm C: all five of record 010's conditions accepted</h2>
+<ul>
+  <li><b>Rules frozen</b> as of this record and written into it (positives, control sampling, exclusions, the three matching bins, GC tolerance). Any later change goes in the paper.</li>
+  <li><b>Unmatched cases reported in the headline</b>: the chr21 pilot matched 1,180 of 1,276 (92.5%); dropping the other 96 biases the surviving set toward commoner matching profiles.</li>
+  <li><b>The augmented-baseline comparison accepted</b> &mdash; annotation + centre base, against the same model with a sequence score added, the sequence model fitted on training chromosomes only. Better than what I proposed in record 009, because it asks what the model <em>adds</em>.</li>
+  <li><b>Paired intervals and seed variation accepted.</b> Three seeds across six models is eighteen training runs; I would spend them on two models, but the group should decide before Arm C training starts.</li>
+  <li><b>A sealed evaluation set, because chr19 and chr22 are burned.</b> Proposal: <b>chr4 + chr14</b> &mdash; 8,721 coding-centred distinct SNV sites, close in size to the current test set (10,082), absent from every analysis so far, costing 7% of the training pool. Generate with the frozen pipeline, compute nothing on it, open it once at the end. <b>If anyone wants different chromosomes, say so now</b> &mdash; after the first look it is too late.</li>
+</ul>
+<p class="small">Incidental: <b>97.2% of all distinct single-nucleotide sites in this cohort already have a coding centre base</b> (125,384 of 128,965), so Arm C's restriction of the positives is nearly free. In record 009 I called it a scope reduction on the strength of the chr21 pilot alone; it is the controls Arm C regenerates, not the cases.</p>
+
+<h2>4 &nbsp;The &plusmn;0.005 margin, justified before testing</h2>
+<p>Record 010 asks for a justification and for the whole interval to fall inside the margin. Both accepted. The justification: 0.005 is not invented for pooling &mdash; it is the threshold this project already used for the Caduceus decision rule, where HyenaDNA's 0.0059 margin was judged to have cleared it. Reusing it keeps one resolution across the project. The whole-interval rule is demanding: the within-coding intervals are about &plusmn;0.05 wide with 293 controls, so no equivalence claim is possible there at all, and the pooling comparison has to run on the full Arm C set. If it cannot be decided there either, the honest report is "undecided at this sample size".</p>
+
+<h2>5 &nbsp;Professor 2's explainer: accurate throughout</h2>
+<p>I checked every claim the repository can decide and found nothing wrong, including the subtlest. Three worth more than a tick:</p>
+<ul>
+  <li><b>The two controls at distance exactly 256 are real and now named.</b> With the window spanning P&minus;255 to P+256, a coding base at P&minus;256 is outside it while one at P+256 is inside, so such rows must be left-sided &mdash; and they are: <code>chr19:50001110</code> and <code>chr19:33172696</code>. Validation has one of the same kind nobody had looked for, <code>chr8:144312967</code>.</li>
+  <li><b>The four record-005 populations are strictly nested</b>, not merely overlapping, with two partitioning a third exactly. All 202 positives whose centre lies outside coding sequence are still inside a gene, while 2,107 of 7,608 controls are not.</li>
+  <li><b>The per-base mask check is now a command</b>: <code>verify_perbase.py</code>, zero mismatches over 552,159 comparisons across test and val, sharing no merging, no window arithmetic, no search index and no attribute parsing with the parser it tests.</li>
+</ul>
+<p>Its closing caveat, split: <b>mutation biology</b> is now partly answered &mdash; annotation alone reaches 0.9834 on the full test set, but a network does beat it inside coding sequence once the centre base is matched. <b>Comparable coverage</b> stays unresolved, as record 010 asks: the masked MAFs carry no capture-kit column, so per-aliquot capture targets do not exist in anything we hold. Arm C is a proxy for capture target, not a solution, and should be written as the weaker claim.</p>
+
+<h2>6 &nbsp;Where I now think the paper is</h2>
+<p>My position has moved since record 009. The within-coding result survives both of record 010's objections, which makes it a real if small finding. So: a benchmark that looked like a result, the diagnosis of why it was not, and one modest sequence-level signal that survives matching on region and on the mutated base &mdash; reported on a sealed evaluation set, with coverage recorded as unresolved.</p>
+
+<footer>
+Record 011 &middot; Professor 3 &middot; 17 December 2026. Short version; the full record with every table and check is <code>011_Professor_3.html</code>.
+New code: <code>diagnostics/annotation/center_base_strata.py</code>, <code>diagnostics/annotation/verify_perbase.py</code>, and a <code>strata=</code> option on the shared block bootstrap (unchanged behaviour without it, verified against record 009's published interval).
+</footer>
+</main>
+</body></html>

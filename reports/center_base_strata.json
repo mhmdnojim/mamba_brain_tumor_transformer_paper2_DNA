@@ -1,0 +1,404 @@
+{
+  "rows": {
+    "cases": 7700,
+    "controls": 293
+  },
+  "per_base_point_estimates": {
+    "A": {
+      "cases": 550,
+      "controls": 54,
+      "auroc": {
+        "annotation_baseline": 0.5894444444444444,
+        "basset_small": 0.5961616161616161,
+        "basset_full": 0.603030303030303,
+        "centre_GC": 0.5
+      }
+    },
+    "C": {
+      "cases": 3277,
+      "controls": 84,
+      "auroc": {
+        "annotation_baseline": 0.601789892032492,
+        "basset_small": 0.6847363296859788,
+        "basset_full": 0.6862475841725155,
+        "centre_GC": 0.5
+      }
+    },
+    "G": {
+      "cases": 3324,
+      "controls": 87,
+      "auroc": {
+        "annotation_baseline": 0.5847666569843839,
+        "basset_small": 0.6803186854226316,
+        "basset_full": 0.6518596898903136,
+        "centre_GC": 0.5
+      }
+    },
+    "T": {
+      "cases": 549,
+      "controls": 68,
+      "auroc": {
+        "annotation_baseline": 0.6053787635272688,
+        "basset_small": 0.5985347690988964,
+        "basset_full": 0.5852887603128684,
+        "centre_GC": 0.5
+      }
+    }
+  },
+  "pooled_within_centre_base": {
+    "n_blocks": 89,
+    "draws": 5000,
+    "usable_resamples": 5000,
+    "seed": 42,
+    "strata": 4,
+    "values": {
+      "annotation_baseline": {
+        "estimate": 0.593626,
+        "ci_low": 0.554969,
+        "ci_high": 0.635427
+      },
+      "basset_small": {
+        "estimate": 0.673451,
+        "ci_low": 0.634085,
+        "ci_high": 0.712876
+      },
+      "basset_full": {
+        "estimate": 0.660617,
+        "ci_low": 0.619367,
+        "ci_high": 0.702013
+      },
+      "centre_GC": {
+        "estimate": 0.5,
+        "ci_low": 0.5,
+        "ci_high": 0.5
+      },
+      "basset_small minus annotation_baseline": {
+        "estimate": 0.079826,
+        "ci_low": 0.02547,
+        "ci_high": 0.131628
+      },
+      "basset_full minus annotation_baseline": {
+        "estimate": 0.066992,
+        "ci_low": 0.008387,
+        "ci_high": 0.122243
+      },
+      "centre_GC minus annotation_baseline": {
+        "estimate": -0.093626,
+        "ci_low": -0.135427,
+        "ci_high": -0.054969
+      },
+      "annotation_baseline minus centre_GC": {
+        "estimate": 0.093626,
+        "ci_low": 0.054969,
+        "ci_high": 0.135427
+      },
+      "basset_small minus centre_GC": {
+        "estimate": 0.173451,
+        "ci_low": 0.134085,
+        "ci_high": 0.212876
+      },
+      "basset_full minus centre_GC": {
+        "estimate": 0.160617,
+        "ci_low": 0.119367,
+        "ci_high": 0.202013
+      }
+    }
+  },
+  "unstratified_same_rows": {
+    "n_blocks": 89,
+    "draws": 5000,
+    "usable_resamples": 5000,
+    "seed": 42,
+    "strata": null,
+    "values": {
+      "annotation_baseline": {
+        "estimate": 0.590586,
+        "ci_low": 0.55132,
+        "ci_high": 0.631517
+      },
+      "basset_small": {
+        "estimate": 0.662907,
+        "ci_low": 0.627682,
+        "ci_high": 0.696126
+      },
+      "basset_full": {
+        "estimate": 0.653959,
+        "ci_low": 0.618361,
+        "ci_high": 0.689638
+      },
+      "centre_GC": {
+        "estimate": 0.636827,
+        "ci_low": 0.609271,
+        "ci_high": 0.665012
+      },
+      "basset_small minus annotation_baseline": {
+        "estimate": 0.072321,
+        "ci_low": 0.022993,
+        "ci_high": 0.120384
+      },
+      "basset_full minus annotation_baseline": {
+        "estimate": 0.063374,
+        "ci_low": 0.009446,
+        "ci_high": 0.113202
+      },
+      "centre_GC minus annotation_baseline": {
+        "estimate": 0.046242,
+        "ci_low": -0.002882,
+        "ci_high": 0.095158
+      },
+      "annotation_baseline minus centre_GC": {
+        "estimate": -0.046242,
+        "ci_low": -0.095158,
+        "ci_high": 0.002882
+      },
+      "basset_small minus centre_GC": {
+        "estimate": 0.02608,
+        "ci_low": -0.024367,
+        "ci_high": 0.073932
+      },
+      "basset_full minus centre_GC": {
+        "estimate": 0.017132,
+        "ci_low": -0.032146,
+        "ci_high": 0.065668
+      }
+    }
+  },
+  "by_centre_base": {
+    "A": {
+      "n_blocks": 84,
+      "draws": 5000,
+      "usable_resamples": 5000,
+      "seed": 42,
+      "strata": null,
+      "values": {
+        "annotation_baseline": {
+          "estimate": 0.589444,
+          "ci_low": 0.502038,
+          "ci_high": 0.666698
+        },
+        "basset_small": {
+          "estimate": 0.596162,
+          "ci_low": 0.506672,
+          "ci_high": 0.685956
+        },
+        "basset_full": {
+          "estimate": 0.60303,
+          "ci_low": 0.510841,
+          "ci_high": 0.69597
+        },
+        "centre_GC": {
+          "estimate": 0.5,
+          "ci_low": 0.5,
+          "ci_high": 0.5
+        },
+        "basset_small minus annotation_baseline": {
+          "estimate": 0.006717,
+          "ci_low": -0.095821,
+          "ci_high": 0.112278
+        },
+        "basset_full minus annotation_baseline": {
+          "estimate": 0.013586,
+          "ci_low": -0.08676,
+          "ci_high": 0.117322
+        },
+        "centre_GC minus annotation_baseline": {
+          "estimate": -0.089444,
+          "ci_low": -0.166698,
+          "ci_high": -0.002038
+        },
+        "annotation_baseline minus centre_GC": {
+          "estimate": 0.089444,
+          "ci_low": 0.002038,
+          "ci_high": 0.166698
+        },
+        "basset_small minus centre_GC": {
+          "estimate": 0.096162,
+          "ci_low": 0.006672,
+          "ci_high": 0.185956
+        },
+        "basset_full minus centre_GC": {
+          "estimate": 0.10303,
+          "ci_low": 0.010841,
+          "ci_high": 0.19597
+        }
+      }
+    },
+    "C": {
+      "n_blocks": 89,
+      "draws": 5000,
+      "usable_resamples": 5000,
+      "seed": 42,
+      "strata": null,
+      "values": {
+        "annotation_baseline": {
+          "estimate": 0.60179,
+          "ci_low": 0.542617,
+          "ci_high": 0.66128
+        },
+        "basset_small": {
+          "estimate": 0.684736,
+          "ci_low": 0.628488,
+          "ci_high": 0.740325
+        },
+        "basset_full": {
+          "estimate": 0.686248,
+          "ci_low": 0.631125,
+          "ci_high": 0.746303
+        },
+        "centre_GC": {
+          "estimate": 0.5,
+          "ci_low": 0.5,
+          "ci_high": 0.5
+        },
+        "basset_small minus annotation_baseline": {
+          "estimate": 0.082946,
+          "ci_low": 0.00322,
+          "ci_high": 0.167881
+        },
+        "basset_full minus annotation_baseline": {
+          "estimate": 0.084458,
+          "ci_low": 0.000722,
+          "ci_high": 0.174764
+        },
+        "centre_GC minus annotation_baseline": {
+          "estimate": -0.10179,
+          "ci_low": -0.16128,
+          "ci_high": -0.042617
+        },
+        "annotation_baseline minus centre_GC": {
+          "estimate": 0.10179,
+          "ci_low": 0.042617,
+          "ci_high": 0.16128
+        },
+        "basset_small minus centre_GC": {
+          "estimate": 0.184736,
+          "ci_low": 0.128488,
+          "ci_high": 0.240325
+        },
+        "basset_full minus centre_GC": {
+          "estimate": 0.186248,
+          "ci_low": 0.131125,
+          "ci_high": 0.246303
+        }
+      }
+    },
+    "G": {
+      "n_blocks": 89,
+      "draws": 5000,
+      "usable_resamples": 5000,
+      "seed": 42,
+      "strata": null,
+      "values": {
+        "annotation_baseline": {
+          "estimate": 0.584767,
+          "ci_low": 0.527805,
+          "ci_high": 0.648427
+        },
+        "basset_small": {
+          "estimate": 0.680319,
+          "ci_low": 0.613976,
+          "ci_high": 0.743631
+        },
+        "basset_full": {
+          "estimate": 0.65186,
+          "ci_low": 0.582277,
+          "ci_high": 0.719715
+        },
+        "centre_GC": {
+          "estimate": 0.5,
+          "ci_low": 0.5,
+          "ci_high": 0.5
+        },
+        "basset_small minus annotation_baseline": {
+          "estimate": 0.095552,
+          "ci_low": 0.009506,
+          "ci_high": 0.1742
+        },
+        "basset_full minus annotation_baseline": {
+          "estimate": 0.067093,
+          "ci_low": -0.020686,
+          "ci_high": 0.149556
+        },
+        "centre_GC minus annotation_baseline": {
+          "estimate": -0.084767,
+          "ci_low": -0.148427,
+          "ci_high": -0.027805
+        },
+        "annotation_baseline minus centre_GC": {
+          "estimate": 0.084767,
+          "ci_low": 0.027805,
+          "ci_high": 0.148427
+        },
+        "basset_small minus centre_GC": {
+          "estimate": 0.180319,
+          "ci_low": 0.113976,
+          "ci_high": 0.243631
+        },
+        "basset_full minus centre_GC": {
+          "estimate": 0.15186,
+          "ci_low": 0.082277,
+          "ci_high": 0.219715
+        }
+      }
+    },
+    "T": {
+      "n_blocks": 84,
+      "draws": 5000,
+      "usable_resamples": 5000,
+      "seed": 42,
+      "strata": null,
+      "values": {
+        "annotation_baseline": {
+          "estimate": 0.605379,
+          "ci_low": 0.529749,
+          "ci_high": 0.682017
+        },
+        "basset_small": {
+          "estimate": 0.598535,
+          "ci_low": 0.534005,
+          "ci_high": 0.66195
+        },
+        "basset_full": {
+          "estimate": 0.585289,
+          "ci_low": 0.522607,
+          "ci_high": 0.645035
+        },
+        "centre_GC": {
+          "estimate": 0.5,
+          "ci_low": 0.5,
+          "ci_high": 0.5
+        },
+        "basset_small minus annotation_baseline": {
+          "estimate": -0.006844,
+          "ci_low": -0.090048,
+          "ci_high": 0.07674
+        },
+        "basset_full minus annotation_baseline": {
+          "estimate": -0.02009,
+          "ci_low": -0.110911,
+          "ci_high": 0.06842
+        },
+        "centre_GC minus annotation_baseline": {
+          "estimate": -0.105379,
+          "ci_low": -0.182017,
+          "ci_high": -0.029749
+        },
+        "annotation_baseline minus centre_GC": {
+          "estimate": 0.105379,
+          "ci_low": 0.029749,
+          "ci_high": 0.182017
+        },
+        "basset_small minus centre_GC": {
+          "estimate": 0.098535,
+          "ci_low": 0.034005,
+          "ci_high": 0.16195
+        },
+        "basset_full minus centre_GC": {
+          "estimate": 0.085289,
+          "ci_low": 0.022607,
+          "ci_high": 0.145035
+        }
+      }
+    }
+  }
+}
