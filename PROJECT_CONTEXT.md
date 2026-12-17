@@ -436,4 +436,31 @@ not work to schedule -- the masked MAFs carry no capture-kit column, so per-aliq
 targets do not exist in anything held. Arm C is the practical substitute and should be
 described as the weaker claim it is.
 
+### 2026-12-17 (later still): the Colab notebook could not have reached Cell 17c
+
+Cell 3b clones the repository fresh on every run -- `git clone --depth 1` into a temporary
+directory, then copies the code into `/content/work`. Nothing is ever cloned into Drive, so the
+code in a session is always the newest push and there is no checkout to keep up to date. The cell's
+title is misleading on that point. The notebook itself is the one file the cell cannot refresh,
+because it is the file that is running: open it from GitHub
+(`https://colab.research.google.com/github/mhmdnojim/mamba_brain_tumor_transformer_paper2_DNA/blob/main/train.ipynb`)
+rather than from a copy saved in Drive, or Colab will hold the old version in the tab and write it
+back over anything pulled underneath it.
+
+The copy list had not kept up with the last two sessions. It carried `diagnostics/region_shortcut/`
+but not `diagnostics/annotation/`, not `diagnostics/stats/`, and no test module, so Cell 17c would
+have stopped at its own existence check (`Missing .../annotate_windows.py`) and `center_base_strata.py`
+would never have arrived. Four fixes, all in `train.ipynb`:
+
+- Cell 3b copies `diagnostics/annotation/*.py`, `diagnostics/annotation/test_annotation.csv`,
+  `diagnostics/stats/*.py`, `tests/test_annotate_windows.py` and `tests/test_hybrid_pooling.py`
+  (35 files in all, verified by replaying the glob list against the repository).
+- Cell 3b creates `reports/` in the workspace; Cells 17c and 17d both write there.
+- GENCODE v46 is gitignored (51 MB), so Cell 17c now downloads it when it is absent instead of
+  raising, writing through a `.part` file and rejecting a short download. Cell 3b mirrors it from
+  Drive and Session End saves it back, so it is fetched once rather than once a session.
+
+None of this touches a result. `python -m unittest tests.test_annotate_windows tests.test_hybrid_pooling`
+-> 20 tests, OK, and every code cell still compiles.
+
 *(Add a new dated entry here at the end of each work session.)*
