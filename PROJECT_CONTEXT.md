@@ -749,4 +749,49 @@ chromosomes. `dataset/splits_sealed/` is gitignored: ~145 MB, rebuilt in seconds
 **The seal only has value if nobody looks.** Nothing should score chr4 + chr14 until all 18 runs
 have finished.
 
+### 2026-12-18 (final): resume instead of retrain, and why that forfeits the sealed set
+
+Decision revised: **continue the round-one checkpoints to a common budget** rather than retrain from
+scratch. Cell 19a now has two modes and keeps both.
+
+**Resuming and the sealed set do not combine.** The round-one training split was everything except
+chr8, chr21, chr19 and chr22 -- which includes **chr4 and chr14**. Those weights have already seen
+the sealed set, and no further training undoes it. Cell 19a refuses `MODE='resume'` together with
+`SPLITS='splits_sealed'` and says why. Resumed runs are scored on chr19 + chr22, which the
+checkpoints genuinely never saw. The sealed set survives untouched for whenever a from-scratch run
+happens.
+
+**The common budget is 1,600,000 examples**, the most any model has already seen, because a target
+below that cannot be reached by training *more*. What each model needs, from its `final.pt`:
+
+| model | seen | to add | extra updates | hours |
+|---|---|---|---|---|
+| mamba | 800,000 | 800,000 | 25,000 | 8.0 |
+| hyena | 960,000 | 640,000 | 20,000 | 2.3 |
+| caduceus | 1,280,000 | 320,000 | 10,000 | 1.1 |
+| hybrid | 1,600,000 | 0 | 0 | already there |
+| basset_small / basset_full | 1,600,000 | 0 | 0 | already there |
+
+**11.5 GPU hours, one seed**, against 91 hours for the from-scratch grid. Three of the six models
+need nothing at all; Cell 19a copies their round-one results forward so the comparison table has all
+six, and says that it did.
+
+Two honest caveats this design carries, both printed by the cells themselves:
+
+- **One seed, and the starting point is not reproducible.** The round-one checkpoints were trained
+  before any trainer had `--seed`. The continuation is seeded, so it can be repeated, but the weights
+  it starts from cannot. There is no spread to quote, so no ranking claim can rest on these.
+- **The learning-rate curve is not one a clean run would have followed.** Resuming restores the
+  scheduler step while the cosine horizon moves from the original ceiling to the new one.
+
+**Cell 19b now reads `test_chroms` out of each run's own results JSON** rather than assuming which
+set was used. It warns if runs in one folder were scored on different chromosomes, compares against
+the 0.9834 annotation baseline when the set really is chr19 + chr22, and says the baseline has not
+been measured there when it is not. That is only possible because the trainers stopped hardcoding
+their evaluation set earlier the same day.
+
+`MODE='scratch'` is unchanged and still available: 18 runs, three seeds, the sealed chr4 + chr14 set,
+91 GPU hours. Everything built for it -- Cell 5g, the seeds in all five trainers, the leak tests --
+stays valid and is what a ranking claim would eventually need.
+
 *(Add a new dated entry here at the end of each work session.)*
