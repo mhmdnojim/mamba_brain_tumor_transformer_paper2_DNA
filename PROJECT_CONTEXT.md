@@ -794,4 +794,45 @@ their evaluation set earlier the same day.
 91 GPU hours. Everything built for it -- Cell 5g, the seeds in all five trainers, the leak tests --
 stays valid and is what a ranking claim would eventually need.
 
+### 2026-12-18 (part 2): the same build fails on an L4, and the wheel was never cached
+
+Cell 2 failed in a new session with `MISSING mamba-ssm`, and Cell 6 then raised
+`ModuleNotFoundError: No module named 'mamba_ssm'`. The GPU had changed from the A100 the project
+has always used to an **L4**. Two independent faults, both now fixed.
+
+**The build was out of memory, not broken.** `setup.py` compiles nine `selective_scan_*.cu`
+translation units (lines 250-260), each for the seven architectures listed at lines 182-199, and
+`append_nvcc_threads` (line 125) runs four of those architectures at once inside every `nvcc`.
+ninja then starts one `nvcc` per CPU. That peak fits in an A100 runtime's ~83 GB of system RAM and
+not in a standard L4's ~22.5 GB, so the kernel OOM-killer takes the compilers and pip exits
+non-zero with nothing of its own to report -- which is why the cell looked error-free in
+`part 4` terms all over again. Cell 2 now derives `MAX_JOBS` from the machine's own RAM
+(`SC_PAGE_SIZE * SC_PHYS_PAGES / 8 GB`, capped at the CPU count) and pins `NVCC_THREADS=2`, and
+says so before building. On 22.5 GB that is 2 jobs; on 83.5 GB it is 10.
+
+**The compiled wheel had never reached Drive.** The cache held
+`mamba_ssm-2.3.2.post1-py3-none-any.whl`, correctly ignored as kernel-less, and a good
+`causal_conv1d-1.7.0-cp313-cp313-linux_x86_64.whl` -- but not the 349 MB compiled mamba wheel built
+on 2026-12-17. That wheel was built by hand into `/content/wheels` and installed from there, so the
+caching code at the end of Cell 2's build branch never ran; on the next session the cell took its
+`already importable, nothing to do` branch, which also never reaches that code, and `/content/wheels`
+died with the VM. The hour had to be paid twice. Cell 2 now runs a **backfill on every path through
+it**: whenever a CUDA package imports but the cache holds no wheel carrying kernels for it, it copies
+one from `/content/wheels` or the pip cache, and falls back to `pack_snapshot` of the installed files
+when no wheel survives anywhere. Verified against a fake Drive tree reproducing the exact cache
+contents observed: backfills the missing wheel, leaves the existing one untouched, is silent on a
+second run, snapshots when no wheel exists, and does not raise when Drive is unmounted.
+
+**The L4 is not a correctness problem, only a speed one.** `setup.py` targets sm_75, sm_80, sm_87
+and sm_90 upward; the L4 is sm_89, which is not in the list, but CUDA cubins are forward-compatible
+across minor revisions within a major, so the sm_80 kernels run on it. What the L4 does change is
+every hour estimate in this file and in Cell 19a, all of which come from A100 runs. The L4 has
+roughly a fifth of the A100's memory bandwidth (~300 GB/s against ~1,555 GB/s), which matters most
+for Mamba, the one model here that is bandwidth-bound. The ~11.5 GPU-hour resume plan should be read
+as 30 hours or more on an L4.
+
+**Operational note worth keeping:** changing the Colab runtime type gives a brand-new VM. Every pip
+install is gone, `/content/work` is empty and Drive must be remounted. Cell 2 is not optional after
+a hardware change. *Restart session* keeps installed packages; *Change runtime type* does not.
+
 *(Add a new dated entry here at the end of each work session.)*
