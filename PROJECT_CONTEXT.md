@@ -800,15 +800,27 @@ Cell 2 failed in a new session with `MISSING mamba-ssm`, and Cell 6 then raised
 `ModuleNotFoundError: No module named 'mamba_ssm'`. The GPU had changed from the A100 the project
 has always used to an **L4**. Two independent faults, both now fixed.
 
-**The build was out of memory, not broken.** `setup.py` compiles nine `selective_scan_*.cu`
-translation units (lines 250-260), each for the seven architectures listed at lines 182-199, and
-`append_nvcc_threads` (line 125) runs four of those architectures at once inside every `nvcc`.
-ninja then starts one `nvcc` per CPU. That peak fits in an A100 runtime's ~83 GB of system RAM and
-not in a standard L4's ~22.5 GB, so the kernel OOM-killer takes the compilers and pip exits
-non-zero with nothing of its own to report -- which is why the cell looked error-free in
-`part 4` terms all over again. Cell 2 now derives `MAX_JOBS` from the machine's own RAM
-(`SC_PAGE_SIZE * SC_PHYS_PAGES / 8 GB`, capped at the CPU count) and pins `NVCC_THREADS=2`, and
-says so before building. On 22.5 GB that is 2 jobs; on 83.5 GB it is 10.
+**The real cause: one wheel succeeding was hiding the other one's failure.** Cell 2 passed both
+CUDA packages to a single `pip wheel` call and then gated its retry on `if not built:`, where
+`built` was every compiled wheel in the output directory. `causal-conv1d` compiles against torch
+2.14 and `mamba-ssm` does not, so a `causal_conv1d` wheel always landed on disk, `built` was never
+empty, and the **C++20 patched-source retry -- the step that actually makes mamba-ssm compile --
+never ran**. The cell printed `OK causal-conv1d / MISSING mamba-ssm` on two different GPUs with no
+retry attempted either time. Each package is now built on its own, judged on its own wheel, and
+retried from its own `SOURCE_REPO`; the last-resort `pip install` targets only what is still
+missing. *An earlier version of this entry blamed memory. The identical failure on an A100 with
+~83 GB ruled that out.*
+
+**A memory guard went in anyway, and is still worth having.** `setup.py` compiles nine
+`selective_scan_*.cu` units (lines 250-260) for the seven architectures at lines 182-199,
+`append_nvcc_threads` (line 125) runs four of those at once inside every `nvcc`, and ninja starts
+one `nvcc` per CPU. Cell 2 now derives `MAX_JOBS` from the machine's own RAM
+(`SC_PAGE_SIZE * SC_PHYS_PAGES / 8 GB`, capped at the CPU count) and pins `NVCC_THREADS=2`: 2 jobs
+on 22.5 GB, 10 on 83.5 GB.
+
+**The cell now prints its own failure.** On a failed build it reports the log lines naming an error
+plus the last 25 lines, *then* copies the full log to Drive. Fetching that log by hand cost two
+sessions in which the cause was visible on disk the whole time.
 
 **The compiled wheel had never reached Drive.** The cache held
 `mamba_ssm-2.3.2.post1-py3-none-any.whl`, correctly ignored as kernel-less, and a good
