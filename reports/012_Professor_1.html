@@ -1,0 +1,334 @@
+<!doctype html><html lang=en><meta charset=utf-8><title>012 | Professor 1 | Colab recovery</title><style>body{font:17px/1.55 system-ui;max-width:800px;margin:5% auto;color:#153751}pre{overflow:auto;background:#eef4f7;padding:1em}textarea{width:100%;height:19em}button{padding:10px}</style><main>PROFESSOR 1 &middot; 012 &middot; 18 DEC 2026<h1>Recover Cell 2 on the current A100</h1>
+<p>The log confirms causal-conv1d installed and Mamba did not. The compiler error itself is missing. Your output predates the separate build retries in the local notebook.</p>
+<ol><li>Keep the current session and mounted Drive. Replace the entire code in Cell 2 with the code below. Run it and look for CUDA recovery v012.</li><li>Wait for <b>Cell 6 imports and selective_scan_cuda verified.</b> Then rerun Cell 6 if needed. For checkpoint scoring, run Cells 3 and 3b if needed, then 17a. Skip training.</li><li>If installation fails, send the first error and the Drive file <code>Mamba-DNA-1/wheels/py313-torch2.14.1+cu130/build_error.log</code> if available.</li></ol>
+<p>The revised installer attempts the project's C++20 build first for Torch 2.14, bypasses the pip wheel cache during builds and checks the imports. Syntax checked locally. A100 execution remains unverified.</p>
+<button onclick="const t=document.querySelector('textarea');t.focus();t.select()">Select all code</button> Press Ctrl+C, then paste into Colab.
+<textarea readonly spellcheck=false># Cell 2 — Install packages, reusing CUDA wheels cached on Drive so mamba-ssm compiles only once.
+import importlib, shutil, subprocess, sys
+from pathlib import Path
+
+
+print(&quot;Cell 2 | CUDA recovery v012&quot;, flush=True)
+
+def importable(name):
+    try:
+        if name == &quot;mamba_ssm&quot;:
+            import torch
+            import selective_scan_cuda
+            from mamba_ssm.models.config_mamba import MambaConfig
+            from mamba_ssm.models.mixer_seq_simple import MixerModel
+        else:
+            importlib.import_module(name)
+        return True
+    except Exception as exc:
+        print(f&quot;  {name}: {type(exc).__name__}: {exc}&quot;)
+        return False
+
+
+def sh(cmd, show=True):
+    r = subprocess.run([&quot;bash&quot;, &quot;-o&quot;, &quot;pipefail&quot;, &quot;-c&quot;, cmd], text=True, capture_output=not show)
+    if not show and r.returncode != 0:
+        print(r.stdout or &quot;&quot;, r.stderr or &quot;&quot;)
+    return r.returncode == 0
+
+
+def compiled_wheels(folder):
+    &quot;&quot;&quot;The wheels in `folder` that actually carry compiled kernels.
+
+    mamba-ssm&#x27;s setup.py skips the CUDA extension unless MAMBA_KEEP_CUDA_BUILD
+    is set, and still reports success: the result is a py3-none-any wheel built
+    in under a minute. It imports cleanly, so every check here would pass, and
+    then Mamba-1 raises &quot;selective_scan_cuda is not installed&quot; on the first
+    forward pass. Such a wheel must never be installed or cached.&quot;&quot;&quot;
+    kept = []
+    for w in sorted(Path(folder).glob(&quot;*.whl&quot;)):
+        if w.name.endswith(&quot;-py3-none-any.whl&quot;):
+            print(f&quot;  ignored: {w.name} carries no compiled kernels&quot;)
+        else:
+            kept.append(w)
+    return kept
+
+
+def site_dir():
+    &quot;&quot;&quot;Where pip installs on this runtime: the directory holding torch.&quot;&quot;&quot;
+    import torch
+    return Path(torch.__file__).resolve().parent.parent
+
+
+def snapshot_members(root):
+    &quot;&quot;&quot;The compiled files to keep: the two packages, their CUDA extension
+    modules (installed at the top level, not inside the package) and the
+    dist-info directories pip needs to consider them installed.&quot;&quot;&quot;
+    found = [root / imp for imp, _ in CUDA_PKGS if (root / imp).is_dir()]
+    for pattern in (&quot;selective_scan_cuda*.so&quot;, &quot;causal_conv1d_cuda*.so&quot;,
+                    &quot;mamba_ssm-*.dist-info&quot;, &quot;causal_conv1d-*.dist-info&quot;):
+        found.extend(sorted(root.glob(pattern)))
+    return found
+
+
+def pack_snapshot(dest):
+    import tarfile, tempfile
+    root = site_dir()
+    members = snapshot_members(root)
+    if not members:
+        print(&quot;  Nothing to snapshot: the packages are not beside torch.&quot;)
+        return False
+    # Write the archive to local disk first; Drive is slow to write large files.
+    tmp = Path(tempfile.gettempdir()) / &quot;built_packages.tar.gz&quot;
+    with tarfile.open(tmp, &quot;w:gz&quot;) as tar:
+        for m in members:
+            tar.add(m, arcname=m.name)
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(tmp, dest)
+    tmp.unlink()
+    print(f&quot;  Snapshot saved: {dest.stat().st_size/1e6:.0f} MB -&gt; {dest}&quot;)
+    return True
+
+
+def unpack_snapshot(src):
+    import tarfile
+    try:
+        with tarfile.open(src) as tar:
+            tar.extractall(site_dir(), filter=&quot;data&quot;)
+        return True
+    except Exception as exc:
+        print(f&quot;  Snapshot did not restore ({exc}). Building instead.&quot;)
+        return False
+
+
+# Plain Python packages: ready-made wheels from PyPI, nothing to compile.
+PY_PKGS = [
+    (&quot;einops&quot;,       &quot;einops&quot;),
+    (&quot;Bio&quot;,          &quot;biopython&quot;),
+    (&quot;transformers&quot;, &quot;transformers&quot;),
+    (&quot;sklearn&quot;,      &quot;scikit-learn&quot;),
+    # requests, pandas, tqdm and matplotlib ship with Colab
+]
+
+# CUDA packages: these build kernels from source and take 10-30 minutes.
+CUDA_PKGS = [(&quot;causal_conv1d&quot;, &quot;causal-conv1d&gt;=1.4.0&quot;), (&quot;mamba_ssm&quot;, &quot;mamba-ssm&quot;)]
+
+# Where to clone each one when the PyPI source needs patching to compile.
+SOURCE_REPO = {
+    &quot;mamba_ssm&quot;:     &quot;https://github.com/state-spaces/mamba.git&quot;,
+    &quot;causal_conv1d&quot;: &quot;https://github.com/Dao-AILab/causal-conv1d.git&quot;,
+}
+
+
+def wheels_for(imp, folder):
+    &quot;&quot;&quot;Wheels in `folder` for package `imp` that carry compiled kernels.&quot;&quot;&quot;
+    folder = Path(folder)
+    if not folder.is_dir():
+        return []
+    return [w for w in sorted(folder.glob(f&quot;{imp}-*.whl&quot;))
+            if not w.name.endswith(&quot;-py3-none-any.whl&quot;)]
+
+ok = True
+print(&quot;=== Plain packages ===&quot;)
+for imp, spec in PY_PKGS:
+    if importable(imp):
+        print(f&quot;  OK      {spec}&quot;)
+    else:
+        print(f&quot;  INSTALL {spec} ...&quot;, flush=True)
+        ok &amp;= sh(f&quot;pip install {spec} -q&quot;, show=False)
+
+print(&quot;\n=== CUDA packages (causal-conv1d, mamba-ssm) ===&quot;)
+if all(importable(imp) for imp, _ in CUDA_PKGS):
+    print(&quot;  OK      already importable, nothing to do&quot;)
+else:
+    # A compiled wheel is valid for exactly one Python + torch + CUDA build, so
+    # the cache is keyed on all three. When Colab upgrades its runtime the key
+    # changes and the wheels are rebuilt once, automatically.
+    try:
+        import torch
+        key = f&quot;py{sys.version_info.major}{sys.version_info.minor}-torch{torch.__version__}&quot;
+    except ImportError:
+        key = f&quot;py{sys.version_info.major}{sys.version_info.minor}-notorch&quot;
+
+    drive_root = Path(&quot;/content/drive/MyDrive&quot;)
+    on_drive = drive_root.is_dir()
+    wheel_dir = Path(globals().get(&quot;DRIVE_DIR&quot;, drive_root / &quot;Mamba-DNA-1&quot;)) / &quot;wheels&quot; / key
+    # Quote each spec. These strings reach a shell, and `causal-conv1d&gt;=1.4.0`
+    # unquoted is a redirection: the shell drops the version floor and writes the
+    # whole build log into a file called `=1.4.0`, which is why a failure here
+    # used to leave no error on screen.
+    specs = &quot; &quot;.join(f&#x27;&quot;{spec}&quot;&#x27; for _, spec in CUDA_PKGS)
+
+    if not on_drive:
+        print(&quot;  Drive is not mounted (run Cell 1 first). Building without a cache.&quot;)
+    print(f&quot;  cache key : {key}&quot;)
+    print(f&quot;  cache dir : {wheel_dir}&quot;)
+
+    wheels = compiled_wheels(wheel_dir) if on_drive else []
+    snapshot = wheel_dir / &quot;built_packages.tar.gz&quot;
+    if wheels:
+        print(f&quot;  Reusing {len(wheels)} cached wheel(s) -- seconds, not minutes:&quot;)
+        for w in wheels:
+            print(f&quot;      {w.stat().st_size/1e6:7.1f} MB  {w.name}&quot;)
+        sh(&quot;pip install --force-reinstall --no-deps -q &quot; + &quot; &quot;.join(f&#x27;&quot;{w}&quot;&#x27; for w in wheels), show=False)
+        importlib.invalidate_caches()
+
+    # Second cache, for the runtimes where pip refuses to build a wheel but
+    # installs the same source happily: the compiled files themselves.
+    if not all(importable(imp) for imp, _ in CUDA_PKGS) and snapshot.is_file():
+        print(f&quot;  Restoring {snapshot.stat().st_size/1e6:.0f} MB from {snapshot.name} ...&quot;, flush=True)
+        if unpack_snapshot(snapshot):
+            importlib.invalidate_caches()
+
+    if not all(importable(imp) for imp, _ in CUDA_PKGS):
+        if wheels or snapshot.is_file():
+            print(&quot;  The cache did not import. Rebuilding from source.&quot;)
+        print(&quot;  Building from source. Half an hour to an hour is normal here:&quot;, flush=True)
+        print(&quot;  this is nvcc compiling CUDA kernels, not a download.&quot;, flush=True)
+        sh(&quot;pip install packaging ninja -q&quot;, show=False)
+        # Build on local disk. A Drive directory is slow and can refuse the
+        # rename pip ends a build with, which leaves the cache empty.
+        import tempfile
+        local_wheels = Path(tempfile.mkdtemp(prefix=&quot;cuda-build-&quot;, dir=&quot;/content&quot;))
+        local_wheels.mkdir(parents=True, exist_ok=True)
+        log = local_wheels / &quot;build.log&quot;
+        # MAMBA_KEEP_CUDA_BUILD=TRUE is not optional: see compiled_wheels above.
+        # MAMBA_FORCE_BUILD=TRUE stops pip fetching a prebuilt wheel built
+        # against a different torch, which imports and then crashes the same way.
+        #
+        # MAX_JOBS exists because this build is memory-bound, not CPU-bound.
+        # setup.py compiles nine selective_scan_*.cu units for seven GPU
+        # architectures each, and append_nvcc_threads runs four of those
+        # architectures at once inside every nvcc. ninja then starts one nvcc
+        # per CPU. Each peaks at several GB, so on a small runtime the kernel
+        # OOM-killer takes them and pip exits non-zero with no error of its own
+        # -- which is exactly how an A100 build that worked fails on an L4.
+        import os as _os
+        _ram_gb = _os.sysconf(&quot;SC_PAGE_SIZE&quot;) * _os.sysconf(&quot;SC_PHYS_PAGES&quot;) / 1e9
+        _jobs = max(1, min(_os.cpu_count() or 1, int(_ram_gb // 8)))
+        print(f&quot;  {_ram_gb:.0f} GB RAM, {_os.cpu_count()} CPUs&quot;
+              f&quot; -&gt; MAX_JOBS={_jobs}, NVCC_THREADS=2&quot;, flush=True)
+        if _jobs &lt;= 2:
+            print(&quot;  This runtime is small, so the build is slow but survives.&quot;)
+            print(&quot;  A High-RAM or A100 runtime builds the same wheel faster.&quot;)
+        env = (f&quot;MAX_JOBS={_jobs} NVCC_THREADS=2&quot;
+               &quot; MAMBA_KEEP_CUDA_BUILD=TRUE MAMBA_FORCE_BUILD=TRUE&quot;)
+        log.write_text(&quot;&quot;)   # one log per attempt, appended to below
+
+        # Build each package on its own, and judge each on its own wheel.
+        #
+        # Built together, one wheel appearing is not evidence the other built.
+        # causal-conv1d compiles happily against torch 2.14 while mamba-ssm
+        # does not, so `pip wheel &quot;causal-conv1d&quot; &quot;mamba-ssm&quot;` left a single
+        # causal_conv1d wheel on disk, the old `if not built:` gate saw a
+        # non-empty list, and the C++20 retry -- the thing that actually makes
+        # mamba-ssm compile -- was skipped. The cell then printed
+        # &quot;OK causal-conv1d / MISSING mamba-ssm&quot; twice in a row, on two
+        # different GPUs, with no retry attempted either time.
+        for imp, spec in CUDA_PKGS:
+            if importable(imp):
+                continue
+            print(f&quot;\n  --- building {spec} ---&quot;, flush=True)
+            # Use the previously successful patched build first on this Colab stack.
+            if imp == &quot;mamba_ssm&quot; and torch.__version__.startswith(&quot;2.14.&quot;):
+                print(&quot;  Trying the C++20 source build first for torch 2.14.&quot;, flush=True)
+            else:
+                sh(f&#x27;{env} pip wheel &quot;{spec}&quot; --no-cache-dir --no-deps --no-build-isolation&#x27;
+                   f&#x27; -w &quot;{local_wheels}&quot; 2&gt;&amp;1 | tee -a &quot;{log}&quot;&#x27;)
+                if wheels_for(imp, local_wheels):
+                    print(f&quot;  {spec}: wheel built.&quot;, flush=True)
+                    continue
+            # torch 2.13 and later ship headers that need C++20, while
+            # mamba-ssm hardcodes -std=c++17 and offers no flag to change it.
+            # Patching the source is the build that worked on 2026-12-17.
+            repo = SOURCE_REPO.get(imp)
+            if not repo:
+                print(f&quot;  {spec}: no wheel and no source repo to patch.&quot;, flush=True)
+                continue
+            print(f&quot;  {spec}: building from a patched source tree&quot;
+                  &quot; (C++20).&quot;, flush=True)
+            src_dir = Path(f&quot;/content/{imp}-src&quot;)
+            if not (src_dir / &quot;setup.py&quot;).is_file():
+                sh(f&#x27;git clone --depth 1 {repo} &quot;{src_dir}&quot; 2&gt;&amp;1 | tee -a &quot;{log}&quot;&#x27;)
+            if (src_dir / &quot;setup.py&quot;).is_file():
+                sh(f&quot;&quot;&quot;sed -i &#x27;s/-std=c++17/-std=c++20/g&#x27; &quot;{src_dir}/setup.py&quot; &quot;&quot;&quot;)
+                sh(f&#x27;cd &quot;{src_dir}&quot; &amp;&amp; {env} pip wheel . --no-cache-dir --no-deps&#x27;
+                   f&#x27; --no-build-isolation -w &quot;{local_wheels}&quot; 2&gt;&amp;1 | tee -a &quot;{log}&quot;&#x27;)
+            print(f&quot;  {spec}: {&#x27;wheel built&#x27; if wheels_for(imp, local_wheels) else &#x27;STILL NO WHEEL&#x27;}&quot;
+                  &quot; after the patched build.&quot;, flush=True)
+
+        built = compiled_wheels(local_wheels)
+        if built:
+            sh(&quot;pip install --force-reinstall --no-deps -q &quot; + &quot; &quot;.join(f&#x27;&quot;{w}&quot;&#x27; for w in built), show=False)
+            importlib.invalidate_caches()
+
+        # Last resort for the packages that still produced nothing: let pip
+        # install from source directly. Only the missing ones, so a package
+        # that already built is not torn down and rebuilt.
+        still = [spec for imp, spec in CUDA_PKGS if not importable(imp)]
+        if still:
+            print(f&quot;\n  No wheel for: {&#x27;, &#x27;.join(still)}. Installing from source&quot;
+                  &quot; directly as a last resort.&quot;, flush=True)
+            ok &amp;= sh(f&#x27;{env} pip install --no-cache-dir --force-reinstall --no-deps {&quot; &quot;.join(chr(34)+s+chr(34) for s in still)}&#x27;
+                     f&#x27; --no-build-isolation 2&gt;&amp;1 | tee -a &quot;{log}&quot;&#x27;)
+        importlib.invalidate_caches()
+
+        if not all(importable(imp) for imp, _ in CUDA_PKGS) and log.is_file():
+            # Put the reason on screen. Asking for the log by hand cost two
+            # sessions; the lines that say why are nearly always at the end.
+            text = log.read_text(errors=&quot;replace&quot;).splitlines()
+            marks = (&quot;Killed&quot;, &quot;Cannot allocate memory&quot;, &quot;ninja: build stopped&quot;,
+                     &quot;fatal error&quot;, &quot;error:&quot;, &quot;No space left&quot;, &quot;ERROR:&quot;,
+                     &quot;subprocess-exited&quot;, &quot;returned non-zero&quot;)
+            hits = [l for l in text if any(m in l for m in marks)]
+            print(&quot;\n  ====== why the build failed ======&quot;, flush=True)
+            if hits:
+                print(&quot;  -- lines that named an error (last 15) --&quot;)
+                for l in hits[-15:]:
+                    print(&quot;   &quot;, l[:200])
+            print(&quot;  -- last 25 lines of the log --&quot;)
+            for l in text[-25:]:
+                print(&quot;   &quot;, l[:200])
+            print(&quot;  ==================================&quot;, flush=True)
+            if on_drive:
+                wheel_dir.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(log, wheel_dir / &quot;build_error.log&quot;)
+                print(f&quot;  Full log kept at {wheel_dir / &#x27;build_error.log&#x27;}&quot;)
+                print(&quot;  It survives the session.&quot;)
+
+        # Only persist wheels from this attempt whose imports passed.
+        if on_drive:
+            wheel_dir.mkdir(parents=True, exist_ok=True)
+            for imp, _ in CUDA_PKGS:
+                if importable(imp):
+                    for w in wheels_for(imp, local_wheels):
+                        shutil.copy2(w, wheel_dir / w.name)
+                        print(&quot;  cached&quot;, w.name)
+
+# Whatever route got the packages here, leave the cache able to rebuild this
+# runtime in seconds. On 2026-12-17 the wheel was built by hand into
+# /content/wheels and installed from there; this cell then took its &quot;already
+# importable&quot; branch on the next run, which never reaches the caching code, so
+# Drive kept only the kernel-less wheel and the whole compile was paid twice.
+if all(importable(imp) for imp, _ in CUDA_PKGS) and Path(&quot;/content/drive/MyDrive&quot;).is_dir():
+    try:
+        import torch
+        _key = f&quot;py{sys.version_info.major}{sys.version_info.minor}-torch{torch.__version__}&quot;
+        _dir = Path(globals().get(&quot;DRIVE_DIR&quot;,
+                    Path(&quot;/content/drive/MyDrive&quot;) / &quot;Mamba-DNA-1&quot;)) / &quot;wheels&quot; / _key
+        _snap = _dir / &quot;built_packages.tar.gz&quot;
+        _missing = [imp for imp, _ in CUDA_PKGS
+                    if not (_dir.is_dir() and any(
+                        not w.name.endswith(&quot;-py3-none-any.whl&quot;)
+                        for w in _dir.glob(f&quot;{imp}-*.whl&quot;)))]
+        if _missing and not _snap.is_file():
+            print(f&quot;\n=== Cache is missing {&#x27;, &#x27;.join(_missing)}: filling it now ===&quot;)
+            _dir.mkdir(parents=True, exist_ok=True)
+            # Avoid unrelated wheels from pip&#x27;s global cache.
+            pack_snapshot(_snap)
+    except Exception as _exc:
+        print(f&quot;  Could not fill the cache ({_exc}). Not fatal; the packages work.&quot;)
+
+for imp, spec in CUDA_PKGS:
+    print(f&quot;  {&#x27;OK     &#x27; if importable(imp) else &#x27;MISSING&#x27;} {spec}&quot;)
+
+everything = all(importable(i) for i, _ in PY_PKGS + CUDA_PKGS)
+if not everything:
+    raise RuntimeError(&quot;Cell 2 failed. Stop before Cell 6. Share the first import error and build_error.log if present.&quot;)
+print(&quot;All packages ready. Cell 6 imports and selective_scan_cuda verified.&quot;)
+</textarea></main></html>
