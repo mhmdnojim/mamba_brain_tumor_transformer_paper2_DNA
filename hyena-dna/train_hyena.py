@@ -474,7 +474,7 @@ def main():
 
     # ── Final test evaluation ─────────────────────────────────────────────────
     print("\n" + "=" * 60)
-    print("  FINAL TEST EVALUATION — HyenaDNA (chr19 + chr22, held out)")
+    print("  FINAL TEST EVALUATION — HyenaDNA (held-out chromosomes)")
     print("=" * 60)
 
     best_path = f"{args.save_dir}/best_val.pt"
@@ -526,7 +526,9 @@ def main():
                 "lr": args.lr,
                 "warmup_steps": args.warmup_steps,
                 "split": "chromosome-disjoint: train/val/test",
-                "test_chroms": ["chr19", "chr22"],
+                # Derived from the split actually scored, never hardcoded:
+                # these runs may be evaluated on a different held-out set.
+                "test_chroms": sorted(per_chrom),
             },
             "best_val_step": best_step,
             "best_val_auc":  round(best_val_auc, 4),

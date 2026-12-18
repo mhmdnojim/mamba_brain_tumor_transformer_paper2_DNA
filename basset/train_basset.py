@@ -390,7 +390,7 @@ def main():
 
     # ── Final test evaluation ─────────────────────────────────────────────────
     print("\n" + "=" * 60)
-    print(f"  FINAL TEST EVALUATION — Basset-{args.variant} (chr19 + chr22)")
+    print(f"  FINAL TEST EVALUATION — Basset-{args.variant} (held-out chromosomes)")
     print("=" * 60)
 
     best_path = f"{args.save_dir}/best_val.pt"
@@ -439,7 +439,9 @@ def main():
         "variant": args.variant,
         "training_setup": {
             "split": "chromosome-disjoint: train/val/test",
-            "test_chroms": ["chr19", "chr22"],
+            # Derived from the split actually scored, never hardcoded:
+            # these runs may be evaluated on a different held-out set.
+            "test_chroms": sorted(per_chrom),
             "max_steps": args.max_steps,
             "best_val_auc": round(best_val_auc, 4),
         },

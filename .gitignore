@@ -25,6 +25,9 @@ mafs/
 # big derived data (574 MB) - regenerate with the pipeline
 dataset/*.csv
 dataset/splits/
+# Sealed splits (Cell 5g): chr4 + chr14 held back for the matched runs.
+# ~145 MB, rebuilt from the round-one splits in seconds, kept on Drive.
+dataset/splits_sealed/
 
 # scratch notebooks and stray pip artefacts
 Untitled*.ipynb

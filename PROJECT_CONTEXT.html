@@ -798,6 +798,19 @@
       <li><span class="tag">Correction</span><strong>Cell 15e as first written would have mis-reported Mamba.</strong> It read the budget from <code>d['args']</code>, which the old checkpoints do not have, so Mamba would have shown 40,000 updates and zero examples. It now falls back to the launch settings recorded in the notebook and marks the row, flags every run with no stored seed as not reproducible, and reports an unreadable checkpoint on its own row instead of killing the audit.</li>
     </ul>
   </div>
+  <div class="log-entry" style="margin-top:12px">
+    <h3>2026-12-18 (later still): chr4 + chr14 sealed, and the matched runs pointed at them</h3>
+    <ul>
+      <li><strong>Decision taken: the matched-budget runs are evaluated on chr4 + chr14</strong>, not on chr19 + chr22.</li>
+      <li><strong>The sealed set is larger than the one it replaces.</strong> Counted from the round-one splits: chr4 + chr14 = <strong>19,980 rows</strong>, 10,031 cancer (0.502), 7.13% of all; chr19 + chr22 = 15,803 (0.500); chr8 + chr21 = 13,258 (0.503). Training drops 251,347 &rarr; <strong>231,367</strong> rows, a 7.9% loss applied identically to all six models, so it cannot bias the comparison.</li>
+      <li><strong>Cell 5g</strong> writes <code>dataset/splits_sealed/</code> and leaves <code>dataset/splits/</code> untouched, so every published number stays reproducible from the splits that produced it. chr19 + chr22 are held out of training too and saved as <code>heldout_chr19_chr22.csv</code>, so round one's test set stays scoreable for comparability without ever having been trained on. The cell asserts disjointness before writing and skips on a second run behind <code>FORCE_RESEAL</code>.</li>
+      <li><span class="tag">Critical</span><strong>Four trainers were hardcoding their own evaluation set.</strong> <code>train.py</code>, <code>train_basset.py</code>, <code>train_hyena.py</code> and <code>train_caduceus.py</code> all wrote <code>"test_chroms": ["chr19", "chr22"]</code> into their results JSON and printed <code>FINAL TEST EVALUATION (chr19 + chr22)</code> regardless of what <code>--splits_dir</code> pointed at. A sealed run would have recorded a <strong>false claim about what it was scored on</strong> &mdash; the same class of provenance bug as the Hybrid checkpoint in record 011. All four now derive it with <code>sorted(per_chrom)</code> from the data they just scored.</li>
+      <li><strong>Cell 19a</strong> takes <code>SPLITS = 'splits_sealed'</code>, refuses to start if that directory is absent, and reads the evaluation chromosomes out of <code>test.csv</code> so the plan cannot claim one set while the runs score another: <code>Scored on: chr14 + chr4   [SEALED -- do not look until every run is done]</code>.</li>
+      <li><span class="tag">Correction</span><strong>Cell 19b's annotation caveat was wrong for this set.</strong> The 0.9834 annotation-only baseline was measured on chr19 + chr22 and has <strong>not</strong> been measured on chr4 + chr14. The cell no longer treats it as a threshold these runs can be compared to; it warns instead that until that baseline is re-measured on the sealed split, no test number proves the models learned sequence rather than region.</li>
+      <li><code>tests/test_sealed_splits.py</code> (9 tests) executes Cell 5g itself, not a copy of its logic: nothing leaks into training, the sealed set is exactly chr4 + chr14, no row is lost, the round-one splits are untouched, and no trainer still hardcodes its evaluation chromosomes. <code>dataset/splits_sealed/</code> is gitignored &mdash; ~145&nbsp;MB, rebuilt in seconds, kept on Drive.</li>
+      <li><strong>The seal only has value if nobody looks.</strong> Nothing should score chr4 + chr14 until all 18 runs have finished.</li>
+    </ul>
+  </div>
   <p class="note-inline" style="margin-top:10px">Add a new dated entry here, and in <code>PROJECT_CONTEXT.md</code>, at the end of each work session.</p>
 </section>
 

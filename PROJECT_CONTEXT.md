@@ -701,4 +701,52 @@ back to the launch settings recorded in the notebook and marks the row `budget f
 not the checkpoint`; it flags every run with no stored seed as not reproducible; and a checkpoint it
 cannot unpickle is reported on its own row instead of killing the audit.
 
+### 2026-12-18 (later still): chr4 + chr14 sealed, and the matched runs pointed at them
+
+Decision taken: the matched-budget runs are evaluated on **chr4 + chr14**, not on chr19 + chr22.
+
+**The sealed set is larger than the one it replaces.** Counted from the round-one splits:
+
+| set | chromosomes | rows | cancer | share |
+|---|---|---|---|---|
+| sealed evaluation | chr4 + chr14 | **19,980** | 10,031 (0.502) | 7.13% |
+| round one's test | chr19 + chr22 | 15,803 | 7,902 (0.500) | 5.64% |
+| validation | chr8 + chr21 | 13,258 | 6,670 (0.503) | 4.73% |
+
+Training drops from 251,347 to **231,367** rows, a loss of 7.9% applied identically to all six
+models, so it cannot bias the comparison.
+
+**Cell 5g** writes `dataset/splits_sealed/` and leaves `dataset/splits/` untouched, so every
+published number stays reproducible from the splits that produced it. chr19 + chr22 are held out of
+training as well and saved as `heldout_chr19_chr22.csv`, so round one's test set stays scoreable for
+comparability without ever having been trained on. The cell asserts disjointness before writing and
+skips on a second run behind `FORCE_RESEAL`.
+
+**Four trainers were hardcoding their own evaluation set.** `train.py`, `train_basset.py`,
+`train_hyena.py` and `train_caduceus.py` all wrote `"test_chroms": ["chr19", "chr22"]` into their
+results JSON and printed `FINAL TEST EVALUATION (chr19 + chr22)` regardless of what `--splits_dir`
+actually pointed at. A sealed run would have recorded a false claim about what it was scored on --
+the same class of provenance bug as the Hybrid checkpoint in record 011. All four now derive it with
+`sorted(per_chrom)` from the data they just scored.
+
+**Cell 19a** takes `SPLITS = 'splits_sealed'`, refuses to start if that directory is absent, and
+reads the evaluation chromosomes out of `test.csv` so the plan cannot claim one set while the runs
+score another:
+
+    Scored on: chr14 + chr4   [SEALED -- do not look until every run is done]
+
+**Cell 19b's annotation caveat was wrong for this set and is now corrected.** The 0.9834
+annotation-only baseline was measured on chr19 + chr22. It has **not** been measured on chr4 +
+chr14, so the cell no longer compares against it as a threshold; it warns instead that until that
+baseline is re-measured on the sealed split, no test number proves the models learned sequence
+rather than region.
+
+`tests/test_sealed_splits.py` (9 tests) executes Cell 5g itself, not a copy of its logic, and checks
+that nothing leaks into training, that the sealed set is exactly chr4 + chr14, that no row is lost,
+that the round-one splits are untouched, and that no trainer still hardcodes its evaluation
+chromosomes. `dataset/splits_sealed/` is gitignored: ~145 MB, rebuilt in seconds, kept on Drive.
+
+**The seal only has value if nobody looks.** Nothing should score chr4 + chr14 until all 18 runs
+have finished.
+
 *(Add a new dated entry here at the end of each work session.)*

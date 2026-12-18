@@ -473,7 +473,7 @@ def main():
 
     # ── Final test evaluation on held-out chromosomes ─────────────────────────
     print("\n" + "=" * 60)
-    print("  FINAL TEST EVALUATION (chr19 + chr22, held out)")
+    print("  FINAL TEST EVALUATION (held-out chromosomes from --splits_dir)")
     print("=" * 60)
 
     best_path = f"{args.save_dir}/best_val.pt"
@@ -544,7 +544,9 @@ def main():
                 "optimizer_updates": args.max_steps // args.grad_accum,
                 "examples_seen":     args.max_steps * args.batch_size,
                 "split":        "chromosome-disjoint: train/val/test",
-                "test_chroms":  ["chr19", "chr22"],
+                # Derived from the split actually scored, never hardcoded:
+                # these runs may be evaluated on a different held-out set.
+                "test_chroms":  sorted(per_chrom),
             },
             "best_val_step":  best_val_step[0],
             "best_val_auc":   round(float(best_val_auc[0]), 4),
