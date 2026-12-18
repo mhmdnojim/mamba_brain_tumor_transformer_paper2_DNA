@@ -612,4 +612,45 @@ and still raises the error above even though the `.so` is now on disk and
 `import selective_scan_cuda` at the top level succeeds. That exact pair of symptoms -- top-level
 import fine, forward pass still complaining -- means a stale module, not a bad wheel.
 
+### 2026-12-18: nothing expensive runs twice
+
+Cell 5c was started by accident twice in one day, each time beginning a rebuild of the matched
+negatives. The cause was not the user: `FORCE_REGEN = False` never meant "skip if the output
+exists". It only controlled whether the file was deleted first, and `04c` ran either way. `04c`
+then treated the 5,485 positives that never found a GC match in May 2026 as unfinished work,
+reopened the archive in `"wt"` mode, and began topping them up with today's settings. The Session
+End cell would have copied that mixed-provenance file over the Drive original, because it only
+skips when the two sizes match.
+
+The dataset's provenance, now printed by the guards themselves:
+
+    sequences/normals_windows_matched.jsonl.gz   25,101,475 bytes   139,260 records   2026-05-29
+    dataset/cancer_genes_matched.csv                  146.5 MB      284,005 rows      2026-05-30
+    dataset/splits/train.csv                          130.8 MB      251,347 rows      2026-05-30
+    dataset/splits/val.csv                              6.9 MB       13,258 rows      2026-05-30
+    dataset/splits/test.csv                             8.2 MB       15,803 rows      2026-05-30
+
+284,005 = 144,745 positives + 139,260 negatives. The 5,485 unmatched positives are not a job left
+half done; they are the dataset as published.
+
+**Guards on everything expensive.** Cells 5c, 5d and 5f now skip when their output exists, printing
+its size, record count and build date, behind `FORCE_REGEN`, `FORCE_REBUILD` and `FORCE_RESPLIT`.
+All six training cells now carry `FORCE_RETRAIN`: Cell 9 and Cell 12c had no guard at all, and the
+other four had an unconditional skip with no way to override it. Cell 9's marker is
+`checkpoints_matched/best_val.pt`, since `train.py` takes no `--results_json`; the rest key on their
+results JSON. A guarded training cell sets `TRAIN = False` and skips the subprocess block rather
+than raising `SystemExit`, which IPython reports inconsistently.
+
+**A protected set in the Session End cell.** `sequences/*`, `dataset/cancer_genes*.csv` and the
+three splits are now copied to Drive only when Drive does not already hold them. If a session's copy
+differs the cell prints `KEPT`, shows both sizes, and leaves Drive alone. Verified against a fake
+tree: a 15-byte partial did not overwrite a 31-byte original. `SAVE_BACK` also grew to cover the
+splits, the 3 GB `GRCh38_no_alt.fna`, `hg38.chrom.sizes`, the figures, the logs and the diagnostics
+JSON, so nothing that costs time to produce is left on session disk.
+
+**New Cell 3b2, "What already exists".** Runs after Cell 3b and builds nothing. Two columns -- on
+Drive (kept) and in session (temporary) -- for every pipeline input, plus the checkpoints found
+under `*/best_val*.pt`. If everything is present it says so and points at Cell 17a. This is the cell
+that would have prevented the whole episode.
+
 *(Add a new dated entry here at the end of each work session.)*
