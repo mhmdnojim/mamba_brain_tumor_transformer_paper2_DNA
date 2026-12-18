@@ -1,0 +1,77 @@
+<!doctype html><html lang=en><meta charset=utf-8><title>016 | Professor 1 | Cell 12</title><style>body{font:18px/1.5 system-ui;color:#18354a;max-width:800px;margin:5% auto}textarea{width:100%;height:22em}button{padding:10px}</style><main>016 &middot; PROFESSOR 1<h1>Resume at Cell 12</h1><p>Keep your Colab session open. Select the code below, press Ctrl+C, replace all the code in Cell 12 and run that cell again. No setup or neural network training is needed while tr_ds and te_ds remain in memory.</p><button onclick="document.querySelector('textarea').select()">Select all code</button><textarea readonly spellcheck=false># Cell 12 — Train a k-mer logistic-regression baseline for comparison.
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import roc_curve, auc
+from itertools import product
+
+KMER_SIZE = 3   # change to 4 or 5 for richer features
+
+# ── Build k-mer vocabulary ────────────────────────────────────────────────────
+BASES = [&#x27;A&#x27;, &#x27;T&#x27;, &#x27;G&#x27;, &#x27;C&#x27;]
+KMERS = [&#x27;&#x27;.join(k) for k in product(BASES, repeat=KMER_SIZE)]
+KMER_IDX = {k: i for i, k in enumerate(KMERS)}
+
+def seq_to_kmer_features(seq):
+    vec = np.zeros(len(KMERS), dtype=np.float32)
+    seq = seq.upper().replace(&#x27;N&#x27;, &#x27;A&#x27;)   # replace ambiguous bases
+    total = max(1, len(seq) - KMER_SIZE + 1)
+    for i in range(total):
+        kmer = seq[i:i+KMER_SIZE]
+        if kmer in KMER_IDX:
+            vec[KMER_IDX[kmer]] += 1
+    return vec / total   # normalize to frequencies
+
+# ── Extract features from train and test subsets ──────────────────────────────
+print(f&#x27;Building {KMER_SIZE}-mer features ({len(KMERS)} dims) ...&#x27;)
+
+def extract_features(split):
+    if isinstance(split, torch.utils.data.Subset):
+        dataset, indices = split.dataset, split.indices
+    else:
+        dataset, indices = split, range(len(split))
+    feats = np.empty((len(split), len(KMERS)), dtype=np.float32)
+    labels = np.empty(len(split), dtype=np.int64)
+    for row, idx in enumerate(indices):
+        feats[row] = seq_to_kmer_features(dataset.seqs[idx])
+        labels[row] = dataset.labels[idx]
+    return feats, labels
+
+X_train, y_train = extract_features(tr_ds)
+X_test,  y_test  = extract_features(te_ds)
+print(f&#x27;Train: {X_train.shape}  Test: {X_test.shape}&#x27;)
+
+# ── Train Logistic Regression ─────────────────────────────────────────────────
+print(&#x27;Training Logistic Regression ...&#x27;)
+lr_clf = LogisticRegression(max_iter=1000, C=1.0, random_state=42)
+lr_clf.fit(X_train, y_train)
+
+# ── Evaluate on test set ──────────────────────────────────────────────────────
+lr_preds = lr_clf.predict(X_test)
+lr_probs = lr_clf.predict_proba(X_test)[:, 1]
+
+lr_preds_t = torch.tensor(lr_preds)
+lr_labels_t = torch.tensor(y_test)
+bm = metrics(lr_preds_t, lr_labels_t)
+
+fpr_b, tpr_b, _ = roc_curve(y_test, lr_probs)
+auc_b = auc(fpr_b, tpr_b)
+
+print(&#x27;\n&#x27; + &#x27;═&#x27;*50)
+print(f&#x27;  BASELINE: Logistic Regression ({KMER_SIZE}-mer features)&#x27;)
+print(&#x27;═&#x27;*50)
+print(f&quot;  Accuracy  : {bm[&#x27;acc&#x27;]:.4f}&quot;)
+print(f&quot;  Precision : {bm[&#x27;prec&#x27;]:.4f}&quot;)
+print(f&quot;  Recall    : {bm[&#x27;rec&#x27;]:.4f}&quot;)
+print(f&quot;  F1 Score  : {bm[&#x27;f1&#x27;]:.4f}&quot;)
+print(f&quot;  AUC       : {auc_b:.4f}&quot;)
+print(&#x27;═&#x27;*50)
+
+# ── Top discriminative k-mers ─────────────────────────────────────────────────
+coef = lr_clf.coef_[0]
+top_cancer = [KMERS[i] for i in np.argsort(coef)[-5:][::-1]]
+top_normal = [KMERS[i] for i in np.argsort(coef)[:5]]
+print(f&#x27;\n  Top cancer-associated {KMER_SIZE}-mers : {top_cancer}&#x27;)
+print(f&#x27;  Top normal-associated {KMER_SIZE}-mers  : {top_normal}&#x27;)
+
+# Store for Cell 18
+BASELINE_RESULTS = {&#x27;acc&#x27;:bm[&#x27;acc&#x27;],&#x27;prec&#x27;:bm[&#x27;prec&#x27;],&#x27;rec&#x27;:bm[&#x27;rec&#x27;],&#x27;f1&#x27;:bm[&#x27;f1&#x27;],&#x27;auc&#x27;:auc_b,
+                    &#x27;fpr&#x27;:fpr_b,&#x27;tpr&#x27;:tpr_b}</textarea><p>Cell 8 loads separate chromosome CSVs or creates PyTorch subsets. The old extractor assumed every split had indices. This version reads each split directly or follows its own subset indices, preserving order and labels.</p><p>The complete baseline ran locally on 100 training and 100 test rows. Reordered subset features and labels matched the original rows. This is a software check only.</p></main></html>
