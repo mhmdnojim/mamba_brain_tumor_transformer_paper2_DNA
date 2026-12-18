@@ -19,6 +19,8 @@ import math
 import time
 import argparse
 import csv
+import json
+import random
 
 import numpy as np
 import torch
@@ -167,13 +169,19 @@ def build_optimizer(model, args):
 # ─────────────────────────────────────────────────────────────────────────────
 #  CHECKPOINT
 # ─────────────────────────────────────────────────────────────────────────────
-def save_checkpoint(path, step, model, optimizer, scheduler, config):
-    torch.save({
+def save_checkpoint(path, step, model, optimizer, scheduler, config, args=None):
+    payload = {
         "step": step, "config": config,
         "model": model.state_dict(),
         "optimizer": optimizer.state_dict(),
         "scheduler": scheduler.state_dict(),
-    }, path)
+    }
+    if args is not None:
+        # config is the MambaConfig: architecture only. Store the training
+        # arguments too, so a checkpoint records the budget that produced it --
+        # batch size, accumulation, step ceiling, learning rate and seed.
+        payload["args"] = vars(args)
+    torch.save(payload, path)
     print(f"  [saved] {path}")
 
 
@@ -242,6 +250,12 @@ def parse_args():
     p.add_argument("--save_every", type=int, default=200)
     p.add_argument("--save_dir",   type=str, default="./checkpoints")
     p.add_argument("--resume",     type=str, default=None)
+    p.add_argument("--results_json", type=str, default=None,
+                   help="Where to write the run summary. Every other trainer\nwrites one; without it a finished Mamba run leaves no machine-readable record,\nso the multi-seed runner cannot tell it is done.")
+    p.add_argument("--seed",       type=int, default=42,
+                   help="Seed for weight init, dropout and batch order. "
+                        "A run is not reproducible without it, and a "
+                        "multi-seed comparison needs one value per run.")
 
     return p.parse_args()
 
@@ -251,6 +265,15 @@ def parse_args():
 # ─────────────────────────────────────────────────────────────────────────────
 def main():
     args   = parse_args()
+
+    # Reproducibility. The three sources of randomness in a run are weight
+    # initialisation, dropout, and the order the training set is shuffled into
+    # batches. The datasets are deterministic -- fixed sequences, no
+    # augmentation -- so the DataLoader workers need no separate seeding.
+    random.seed(args.seed)
+    np.random.seed(args.seed)
+    torch.manual_seed(args.seed)
+    torch.cuda.manual_seed_all(args.seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
     print("=" * 60)
@@ -281,8 +304,10 @@ def main():
     val_ds   = CancerGeneDataset(val_csv,   tokenizer, args.seq_len)
     test_ds  = CancerGeneDataset(test_csv,  tokenizer, args.seq_len)
 
+    order = torch.Generator()          # re-seeded every epoch in the loop below
     train_loader = DataLoader(train_ds, batch_size=args.batch_size,
-                              shuffle=True,  drop_last=True,  num_workers=2)
+                              shuffle=True,  drop_last=True,  num_workers=2,
+                              generator=order)
     val_loader   = DataLoader(val_ds,   batch_size=args.batch_size,
                               shuffle=False, drop_last=False, num_workers=2)
     test_loader  = DataLoader(test_ds,  batch_size=args.batch_size,
@@ -337,9 +362,11 @@ def main():
     running_loss = 0.0
     all_preds, all_labels = [], []
     t0 = time.time()
-    best_val_auc = [0.0]
+    best_val_auc  = [0.0]
+    best_val_step = [0]
 
     for epoch in range(99999):
+        order.manual_seed(args.seed + epoch)
         for input_ids, labels in train_loader:
             if global_step >= args.max_steps:
                 break
@@ -408,10 +435,12 @@ def main():
                     optimizer = optimizer,
                     scheduler = scheduler,
                     config    = config,
+                    args      = args,
                 )
 
                 if v_auc > best_val_auc[0]:
-                    best_val_auc[0] = v_auc
+                    best_val_auc[0]  = v_auc
+                    best_val_step[0] = global_step
                     save_checkpoint(
                         path      = f"{args.save_dir}/best_val.pt",
                         step      = global_step,
@@ -419,6 +448,7 @@ def main():
                         optimizer = optimizer,
                         scheduler = scheduler,
                         config    = config,
+                        args      = args,
                     )
                     print(f"  [BEST VAL AUC] {v_auc:.4f} at step {global_step}\n")
                 else:
@@ -437,6 +467,7 @@ def main():
         optimizer = optimizer,
         scheduler = scheduler,
         config    = config,
+        args      = args,
     )
     print("\nTraining complete.")
 
@@ -476,11 +507,15 @@ def main():
     test_probs_arr   = torch.softmax(t_logits, dim=-1)[:, 1].numpy()
     test_labels_arr  = t_labels.numpy()
 
+    per_chrom = {}
     for chrom in sorted(set(test_chroms_arr.tolist())):
         mask = test_chroms_arr == chrom
         if mask.sum() > 20 and len(set(test_labels_arr[mask].tolist())) > 1:
             chrom_auc = roc_auc_score(test_labels_arr[mask], test_probs_arr[mask])
             cf        = test_labels_arr[mask].mean()
+            per_chrom[chrom] = {"auc": round(float(chrom_auc), 4),
+                                "n": int(mask.sum()),
+                                "cancer_frac": round(float(cf), 4)}
             print(f"    {chrom}: AUC={chrom_auc:.4f}  n={int(mask.sum()):>6,}  "
                   f"cancer_frac={cf:.3f}")
 
@@ -488,6 +523,42 @@ def main():
     print("  Similar AUC per chromosome confirms the model is not exploiting")
     print("  chromosome identity as a shortcut.")
     print("=" * 60)
+
+    # ── Run summary ───────────────────────────────────────────────────────────
+    # Same shape the other trainers write, so one reader serves all of them.
+    if args.results_json:
+        results = {
+            "model": (f"Mamba from-scratch, d_model={args.d_model}, "
+                      f"n_layer={args.n_layer}, ssm={args.ssm_layer}, "
+                      f"{n_params/1e6:.2f}M params"),
+            "training_setup": {
+                "max_steps":    args.max_steps,
+                "batch_size":   args.batch_size,
+                "grad_accum":   args.grad_accum,
+                "lr":           args.lr,
+                "warmup_steps": args.warmup_steps,
+                "seed":         args.seed,
+                # train.py counts minibatches, not optimizer updates. Record
+                # both, so no later reader has to know that to compare budgets.
+                "counts":            "minibatches",
+                "optimizer_updates": args.max_steps // args.grad_accum,
+                "examples_seen":     args.max_steps * args.batch_size,
+                "split":        "chromosome-disjoint: train/val/test",
+                "test_chroms":  ["chr19", "chr22"],
+            },
+            "best_val_step":  best_val_step[0],
+            "best_val_auc":   round(float(best_val_auc[0]), 4),
+            "test_auc":       round(float(test_auc), 4),
+            "test_acc":       round(float(tm["acc"]), 4),
+            "test_f1":        round(float(tm["f1"]), 4),
+            "test_precision": round(float(tm["precision"]), 4),
+            "test_recall":    round(float(tm["recall"]), 4),
+            "per_chromosome": per_chrom,
+        }
+        os.makedirs(os.path.dirname(os.path.abspath(args.results_json)), exist_ok=True)
+        with open(args.results_json, "w") as f:
+            json.dump(results, f, indent=2)
+        print(f"\n  Results written to {args.results_json}")
 
 
 if __name__ == "__main__":

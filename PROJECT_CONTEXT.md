@@ -653,4 +653,52 @@ Drive (kept) and in session (temporary) -- for every pipeline input, plus the ch
 under `*/best_val*.pt`. If everything is present it says so and points at Cell 17a. This is the cell
 that would have prevented the whole episode.
 
+### 2026-12-18 (later): the matched-budget retrain, and the fact that made it necessary
+
+Decision taken: a **matched retrain from scratch, equal budgets, several seeds**. Everything below
+exists to make that runnable.
+
+**Four of the five trainers had no seed at all.** Only `hybrid/train_hybrid.py` carried `--seed`.
+`train.py`, `basset/train_basset.py`, `hyena-dna/train_hyena.py` and `caduceus/train_caduceus.py`
+took whatever weight initialisation and batch order the process happened to draw, so no first-round
+result is reproducible and "several seeds" was not expressible. All four now follow Hybrid's
+pattern: `random`, `numpy` and `torch` seeded at the top of `main`, a `torch.Generator()` passed to
+the training `DataLoader`, and `order.manual_seed(args.seed + epoch)` at the head of each epoch --
+the per-epoch re-seed is also what makes a resumed run reproducible. The datasets are deterministic,
+so the loader workers need no separate seeding. `tests/test_trainer_seeding.py` (10 tests) checks
+both halves: that the wiring is present in all five trainers, and that the pattern reproduces --
+same seed, same batch order and same initial weights; different seeds, different; and each epoch
+shuffled differently.
+
+**`train.py` was storing architecture, not budget.** Its checkpoints held a `MambaConfig` under
+`"config"` -- `d_model`, `n_layer`, `vocab_size` -- and no training arguments at all, so a Mamba
+checkpoint could not say what budget produced it. It now also stores `vars(args)`, and it gained
+`--results_json`, which every other trainer already had. Without that flag a finished Mamba run left
+no machine-readable record, so the multi-seed runner could never tell it was done.
+
+**The budget is matched on examples, not steps.** Batch sizes differ (Basset 64, the rest 32) and
+`train.py` counts minibatches where the others count optimizer updates, so a shared `max_steps`
+would not be a shared budget. The target is **1,280,000 examples** per run: 1.6x the largest peak
+seen in the first round (Hybrid, 800,000). That resolves to 80,000 minibatches for Mamba, 40,000
+updates for HyenaDNA, Caduceus and Hybrid, and 20,000 for the two Basset variants -- 40,000
+optimizer updates for all six. Warmup is matched in updates (500) and converted per trainer. Each
+model keeps its own published learning rate; changing that too would confound budget with tuning.
+
+**Cell 19a** plans and runs the grid, `DRY_RUN = True` by default so the first run only prints the
+plan: ~**87 GPU hours** for six models x three seeds, Mamba alone being 12.8 h a seed. Runs go to
+`matched_v1/<model>_seed<n>/`, leaving every published checkpoint untouched. A finished run is
+skipped by its results JSON and an interrupted one resumes from its last step checkpoint, which
+matters because Colab will disconnect long before 87 hours.
+
+**Cell 19b** reports each model as mean +/- spread over seeds and states plainly whether the gap
+between the top two exceeds the seed-to-seed spread -- a gap inside the spread is not a result. It
+compares on validation (chr8 + chr21) and prints the test column once for the record, beside the
+reminder that annotation alone scores 0.9834 there.
+
+**Cell 15e corrected.** As first written it read the budget from `d['args']` and would have reported
+Mamba as 40,000 updates and zero examples, because the old checkpoints have no args. It now falls
+back to the launch settings recorded in the notebook and marks the row `budget from the notebook,
+not the checkpoint`; it flags every run with no stored seed as not reproducible; and a checkpoint it
+cannot unpickle is reported on its own row instead of killing the audit.
+
 *(Add a new dated entry here at the end of each work session.)*

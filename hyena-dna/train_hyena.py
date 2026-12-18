@@ -26,6 +26,7 @@ import sys
 import time
 import argparse
 import csv
+import random
 import json
 
 import numpy as np
@@ -292,6 +293,10 @@ def parse_args():
     p.add_argument("--resume",       type=str,   default=None,
                    help="Path to checkpoint to resume from")
     p.add_argument("--results_json", type=str,   default=None)
+    p.add_argument("--seed",         type=int,   default=42,
+                   help="Seed for weight init, dropout and batch order. "
+                        "A run is not reproducible without it, and a "
+                        "multi-seed comparison needs one value per run.")
 
     return p.parse_args()
 
@@ -301,6 +306,15 @@ def parse_args():
 # ─────────────────────────────────────────────────────────────────────────────
 def main():
     args   = parse_args()
+
+    # Reproducibility. The three sources of randomness in a run are weight
+    # initialisation, dropout, and the order the training set is shuffled into
+    # batches. The datasets are deterministic -- fixed sequences, no
+    # augmentation -- so the DataLoader workers need no separate seeding.
+    random.seed(args.seed)
+    np.random.seed(args.seed)
+    torch.manual_seed(args.seed)
+    torch.cuda.manual_seed_all(args.seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
     HyenaOperator = _load_hyena_operator(args.hyena_dir)
@@ -332,8 +346,10 @@ def main():
     val_ds   = HyenaDataset(val_csv,   tokenizer, args.seq_len)
     test_ds  = HyenaDataset(test_csv,  tokenizer, args.seq_len)
 
+    order = torch.Generator()          # re-seeded every epoch in the loop below
     train_loader = DataLoader(train_ds, batch_size=args.batch_size, shuffle=True,
-                              drop_last=True,  num_workers=2, pin_memory=True)
+                              drop_last=True,  num_workers=2, pin_memory=True,
+                              generator=order)
     val_loader   = DataLoader(val_ds,   batch_size=args.batch_size, shuffle=False,
                               drop_last=False, num_workers=2, pin_memory=True)
     test_loader  = DataLoader(test_ds,  batch_size=args.batch_size, shuffle=False,
@@ -384,7 +400,8 @@ def main():
     best_val_auc = 0.0
     accum_count  = 0
 
-    for _ in range(99999):
+    for epoch in range(99999):
+        order.manual_seed(args.seed + epoch)
         for ids, y in train_loader:
             if global_step >= args.max_steps:
                 break
