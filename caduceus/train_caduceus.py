@@ -150,7 +150,9 @@ class CaduceusClassifier(nn.Module):
         self.backbone = Caduceus(config)
         self.d_model  = d_model
         self.dropout  = nn.Dropout(dropout)
-        self.head     = nn.Linear(d_model, num_classes)
+        # RCPS returns paired forward/reverse features.
+        feature_dim = d_model * (2 if rcps else 1)
+        self.head = nn.Linear(feature_dim, num_classes)
 
     def forward(self, ids):
         # ids: (B, L)  →  backbone  →  (B, L, D)  →  mean-pool  →  (B, D)  →  (B, C)
