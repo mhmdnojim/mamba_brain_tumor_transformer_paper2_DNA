@@ -226,7 +226,9 @@ class CharacterTokenizer:
     vocab_size = 16
     complement_map = [0, 1, 2, 3, 4, 5, 6, 10, 9, 8, 7, 11, 12, 13, 14, 15]
 
-    def encode(self, seq):
+    def encode(self, seq, max_length=None):
+        if max_length is not None and len(seq) != max_length:
+            raise ValueError("Expected full-length character windows")
         unk = self.vocab["[UNK]"]
         return [self.vocab.get(c, unk) for c in seq.upper()]
 
@@ -318,6 +320,15 @@ def build_caduceus(args, root, ckpt, test_csv, _):
         print(f"         {CharacterTokenizer.verify(ckpt['model'])}")
         print("         using the recovered character vocabulary")
         tok = CharacterTokenizer()
+    if "score.weight" in ckpt["model"] and "caduceus.backbone.embeddings.word_embeddings.embedding.weight" in ckpt["model"]:
+        from caduceus.modeling_caduceus import CaduceusForSequenceClassification
+        cfg = CaduceusConfig(d_model=a["d_model"], n_layer=a["n_layer"],
+            vocab_size=rows, num_labels=a.get("num_classes", 2), rcps=True,
+            bidirectional=True, bidirectional_strategy="add", bidirectional_weight_tie=True,
+            complement_map=dict(enumerate(CharacterTokenizer.complement_map)),
+            pad_vocab_size_multiple=1)
+        model = CaduceusForSequenceClassification(cfg, pooling_strategy=a.get("pooling", "mean"))
+        return model, mod.CaduceusDataset(test_csv, tok, a.get("seq_len", 512)), rows
     model = mod.CaduceusClassifier(
         CaduceusConfig=CaduceusConfig, Caduceus=Caduceus,
         vocab_size=getattr(tok, "vocab_size", 7),
@@ -395,6 +406,8 @@ def score_model(name, args, root, ckpt_root, probs_dir, labels, split_csv):
             for batch in loader:
                 x = batch[0].to(device)
                 logits = model(x)
+                if hasattr(logits, "logits"):
+                    logits = logits.logits
                 probs.append(torch.softmax(logits.float(), dim=-1)[:, 1].cpu().numpy())
         probs = np.concatenate(probs)
         check_probs(probs, labels)
