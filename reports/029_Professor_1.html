@@ -1,0 +1,14 @@
+<!doctype html><meta charset="utf-8"><title>029 ? Professor 1 | A100 benchmark</title><style>body{max-width:980px;margin:4% auto;padding:18px;color:#183349;font:17px/1.6 system-ui}h2,a{color:#04665f}td,th{padding:5px 10px;border-bottom:1px solid #ccd;text-align:right}td:first-child{text-align:left}tr:nth-child(4){background:#fff2df}</style>
+<small>PROFESSOR 1 / RECORD 029 ? A100 80 GB</small><h1>Hybrid ranked third after 100 updates</h1>
+<p>All six neural models passed the update audit. Five used completed adaptations from Drive. Hybrid advanced from step 38,000 to 38,100. The original weights remain separate. Each adaptation used AdamW, learning rate 0.00001, batch size 16 and seed 42.</p>
+<h2>Held-out chromosome results</h2><table><tr><th>Model<th>Accuracy before ? after<th>AUROC before ? after<th>F1 after<th>Coding AUROC after
+<tr><td>HyenaDNA<td>92.08 ? 92.03%<td>0.96831 ? 0.96867<td>0.92125<td>0.67206
+<tr><td>Caduceus<td>90.20 ? 90.95%<td>0.96243 ? 0.96352<td>0.91036<td>0.65945
+<tr><td>Hybrid<td>89.97 ? 89.52%<td>0.95671 ? 0.95610<td>0.89391<td>0.65487
+<tr><td>Mamba<td>86.51 ? 88.07%<td>0.94785 ? 0.94900<td>0.87846<td>0.65367
+<tr><td>Basset-full<td>86.24 ? 87.09%<td>0.94179 ? 0.94497<td>0.87709<td>0.64647
+<tr><td>Basset-small<td>87.31 ? 87.66%<td>0.94378 ? 0.94342<td>0.87926<td>0.68004</table>
+<p>3-mer logistic regression achieved 67.94% accuracy and 0.74482 AUROC. Annotation alone reached 0.98343 overall and 0.59059 within coding DNA. High overall scores may reflect genomic region differences.</p>
+<h2>Evidence for the paper</h2><p>Hybrid lost 0.000603 AUROC after adaptation (exploratory 95% interval ?0.001240 to ?0.000105). Its gap to HyenaDNA was ?0.01257 (?0.01692 to ?0.00896). Within coding DNA, Hybrid trailed Basset-small by 0.02517 (?0.05048 to +0.00223). That interval includes zero. These paired comparisons used 5,000 bootstrap draws over 1 Mb genomic blocks.</p>
+<p>Keep the original Hybrid checkpoint and report adaptation as a sensitivity analysis. Use validation data for model selection. A chromosome 21 matching check found zero mismatched bins. A full matched-control evaluation and independent confirmation remain necessary before claiming a sequence advantage.</p>
+<p>Drive outputs include six update logs, ten PNGs, changes.csv, hybrid_paired.json and update_intervals.json. Look under Mamba-DNA-1/reports for the benchmark folder ending in 6087. <a href="https://colab.research.google.com/github/mhmdnojim/mamba_brain_tumor_transformer_paper2_DNA/blob/2d11462fc5f9b06eecc16a3afc8928d919a0814b/train.ipynb">Open the verified notebook</a>.</p>
